@@ -17,7 +17,20 @@ create or replace function update_profile(
   pronouns integer[] default null,
   gender_preferences integer[] default null,
   answers jsonb default null,
-  photos jsonb default null
+  photos jsonb default null,
+  activity_level integer default null,
+  education_level integer default null,
+  alcohol integer default null,
+  smoking integer default null,
+  looking_for integer default null,
+  religion integer default null,
+  political_orientation integer default null,
+  job_title integer default null,
+  bio text default null,
+  favorite_interest integer default null,
+  interests integer[] default null,
+  causes integer[] default null,
+  qualities integer[] default null
 )
 returns void
 language plpgsql
@@ -57,8 +70,45 @@ covid_vaccine_id = coalesce(update_profile.covid_vaccine, profiles.covid_vaccine
 zodiac_sign_id = coalesce(update_profile.zodiac_sign, profiles.zodiac_sign_id),
 sexuality_id = coalesce(update_profile.sexuality, profiles.sexuality_id),
 gender_id = coalesce(update_profile.gender, profiles.gender_id),
+activity_level_id = coalesce(update_profile.activity_level, profiles.activity_level_id),
+education_level_id = coalesce(update_profile.education_level, profiles.education_level_id),
+alcohol_id = coalesce(update_profile.alcohol, profiles.alcohol_id),
+smoking_id = coalesce(update_profile.smoking, profiles.smoking_id),
+looking_for_id = coalesce(update_profile.looking_for, profiles.looking_for_id),
+religion_id = coalesce(update_profile.religion, profiles.religion_id),
+political_orientation_id = coalesce(update_profile.political_orientation, profiles.political_orientation_id),
+job_title_id = coalesce(update_profile.job_title, profiles.job_title_id),
+bio = coalesce(update_profile.bio, profiles.bio),
+favorite_interest_id = coalesce(update_profile.favorite_interest, profiles.favorite_interest_id),
 updated_at = now()
 where profiles.id = v_profile_id;
+
+-- Update interests (many-to-many)
+if interests is not null then
+  delete from profile_interests where profile_id = v_profile_id;
+  if coalesce(array_length(interests, 1), 0) > 0 then
+    insert into profile_interests (profile_id, interest_id)
+    select v_profile_id, unnest(interests);
+  end if;
+end if;
+
+-- Update causes (many-to-many, limit to 3)
+if causes is not null then
+  delete from profile_causes where profile_id = v_profile_id;
+  if coalesce(array_length(causes, 1), 0) > 0 then
+    insert into profile_causes (profile_id, cause_id)
+    select v_profile_id, unnest(causes[1:3]); -- Limit to first 3
+  end if;
+end if;
+
+-- Update qualities (many-to-many, limit to 3)
+if qualities is not null then
+  delete from profile_qualities where profile_id = v_profile_id;
+  if coalesce(array_length(qualities, 1), 0) > 0 then
+    insert into profile_qualities (profile_id, quality_id)
+    select v_profile_id, unnest(qualities[1:3]); -- Limit to first 3
+  end if;
+end if;
 
 if ethnicities is not null then
   delete from profile_ethnicities

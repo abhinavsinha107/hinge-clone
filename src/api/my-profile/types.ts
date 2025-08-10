@@ -25,6 +25,21 @@ export interface PrivateProfile {
   answers: Answer[];
   photos: Photo[];
   avatar_url: string;
+  // New vitals fields
+  activity_level: Option | null;
+  education_level: Option | null;
+  alcohol: Option | null;
+  smoking: Option | null;
+  looking_for: Option | null;
+  religion: Option | null;
+  political_orientation: Option | null;
+  job_title: Option | null;
+  // Enhanced profile fields
+  bio: string;
+  interests: Option[];
+  favorite_interest: Option | null;
+  causes: Option[];
+  qualities: Option[];
 }
 
 export interface Photo {
@@ -45,4 +60,5 @@ export interface Option {
   id: number;
   name: string;
   plural_name?: string;
+  icon?: string; // For causes and qualities with emoji icons
 }

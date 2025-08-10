@@ -36,10 +36,15 @@ export const PhotoGrid: FC<Props> = ({
   const { setEdits, setGridActive } = useEdit();
 
   useEffect(() => {
+    // Recompute grid items whenever profile photos or slot count changes
     const initialData: Item[] = Array(slots)
       .fill(null)
       .map((_, index) => {
         const photo = profile?.photos?.[index] || null;
+        if (photo) {
+        } else {
+          console.log(`[PhotoGrid] Slot ${index} is empty`);
+        }
         return {
           key: index.toString(),
           photo,
@@ -48,8 +53,7 @@ export const PhotoGrid: FC<Props> = ({
         };
       });
     setData(initialData);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [profile?.photos, slots]);
 
   const rendertem = (item: Item) => {
     return (

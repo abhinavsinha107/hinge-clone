@@ -52,10 +52,21 @@ export const useVerifyOtp = () => {
 export const useSignOut = () => {
   return useMutation({
     mutationFn: async () => {
-      let { error } = await supabase.auth.signOut();
-
-      if (error) {
-        throw new Error(error.message);
+      console.log("Starting logout process...");
+      
+      try {
+        const { error } = await supabase.auth.signOut();
+        
+        if (error) {
+          console.error("Logout error:", error);
+          throw new Error(error.message);
+        }
+        
+        console.log("Logout successful");
+        return true;
+      } catch (err) {
+        console.error("Unexpected logout error:", err);
+        throw err;
       }
     },
   });

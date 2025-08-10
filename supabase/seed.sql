@@ -1,7 +1,8 @@
 
 insert into "public"."children" ("id", "name") values
-	(1, 'Don''t have children'),
-	(2, 'Have children');
+	(1, 'Have'),
+	(2, 'None'),
+	(3, 'Want Someday');
 
 insert into "public"."covid_vaccine" ("id", "name") values
 	(1, 'Vaccinated'),
@@ -194,6 +195,114 @@ insert into "public"."zodiac_signs" ("id", "name") values
 	(10, 'Capricorn'),
 	(11, 'Aquarius'),
 	(12, 'Pisces');
+
+insert into "public"."activity_levels" ("id", "name") values
+	(1, 'None'),
+	(2, 'Occasional'),
+	(3, 'Regular'),
+	(4, 'Highly active');
+
+insert into "public"."education_levels" ("id", "name") values
+	(1, 'High school'),
+	(2, 'Bachelor''s'),
+	(3, 'Master''s'),
+	(4, 'Doctorate');
+
+insert into "public"."alcohol" ("id", "name") values
+	(1, 'None'),
+	(2, 'Socially'),
+	(3, 'Often');
+
+insert into "public"."smoking" ("id", "name") values
+	(1, 'None'),
+	(2, 'Occasional'),
+	(3, 'Regular');
+
+insert into "public"."looking_for" ("id", "name") values
+	(1, 'Serious relationship'),
+	(2, 'Friendship'),
+	(3, 'Open to see'),
+	(4, 'Casual');
+
+insert into "public"."religions" ("id", "name") values
+	(1, 'Practicing'),
+	(2, 'Non-practicing'),
+	(3, 'Spiritual'),
+	(4, 'Other');
+
+insert into "public"."political_orientations" ("id", "name") values
+	(1, 'Liberal'),
+	(2, 'Conservative'),
+	(3, 'Moderate'),
+	(4, 'Prefer not to say');
+
+insert into "public"."job_titles" ("id", "name") values
+	(1, 'Software Engineer'),
+	(2, 'Product Manager'),
+	(3, 'Designer'),
+	(4, 'Marketing'),
+	(5, 'Sales'),
+	(6, 'Finance'),
+	(7, 'Consultant'),
+	(8, 'Teacher'),
+	(9, 'Doctor'),
+	(10, 'Lawyer'),
+	(11, 'Entrepreneur'),
+	(12, 'Student'),
+	(13, 'Other');
+
+insert into "public"."interests" ("id", "name") values
+	(1, 'Music'),
+	(2, 'Travel'),
+	(3, 'Sports'),
+	(4, 'Art'),
+	(5, 'Photography'),
+	(6, 'Cooking'),
+	(7, 'Reading'),
+	(8, 'Movies'),
+	(9, 'Gaming'),
+	(10, 'Fitness'),
+	(11, 'Dancing'),
+	(12, 'Technology'),
+	(13, 'Fashion'),
+	(14, 'Nature'),
+	(15, 'Food'),
+	(16, 'Comedy'),
+	(17, 'Writing'),
+	(18, 'Yoga'),
+	(19, 'Hiking'),
+	(20, 'Volunteering');
+
+insert into "public"."causes" ("id", "name", "icon") values
+	(1, 'Environment', '🌱'),
+	(2, 'Animal Rights', '🐾'),
+	(3, 'Equality', '⚖️'),
+	(4, 'Education', '📚'),
+	(5, 'Mental Health', '🧠'),
+	(6, 'Poverty', '🤝'),
+	(7, 'Climate Change', '🌍'),
+	(8, 'Human Rights', '✊'),
+	(9, 'Healthcare', '🏥'),
+	(10, 'Social Justice', '⚡'),
+	(11, 'LGBTQ+ Rights', '🏳️‍🌈'),
+	(12, 'Community Service', '🏘️');
+
+insert into "public"."qualities" ("id", "name", "icon") values
+	(1, 'Funny', '😄'),
+	(2, 'Ambitious', '🎯'),
+	(3, 'Caring', '❤️'),
+	(4, 'Honest', '💯'),
+	(5, 'Creative', '🎨'),
+	(6, 'Adventurous', '🗺️'),
+	(7, 'Intelligent', '🧠'),
+	(8, 'Kind', '🤗'),
+	(9, 'Confident', '💪'),
+	(10, 'Loyal', '🤝'),
+	(11, 'Spontaneous', '✨'),
+	(12, 'Romantic', '💕'),
+	(13, 'Independent', '🦋'),
+	(14, 'Empathetic', '🫂'),
+	(15, 'Passionate', '🔥');
 
 insert into "public"."profiles" ("id", "first_name", "last_name", "dob", "height_cm", "neighborhood", "latitude", "longitude", "children_id", "covid_vaccine_id", "family_plan_id", "gender_id", "zodiac_sign_id", "sexuality_id", "max_distance_km", "min_age", "max_age", "phone") values
 	('00000000-0000-0000-0000-000000000000', 'Javel', NULL, '1995-12-25', 180, 'Montego Bay', 18.499634842789888, -77.91729233644581, 1, 1, 2, 1, 9, 1, 160, 18, 100, '18761234567'),

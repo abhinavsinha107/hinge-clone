@@ -1,17 +1,17 @@
 import { useAuth } from "@/store/auth";
 import { EditProvider } from "@/store/edit";
 import { Redirect, Stack } from "expo-router";
-import { Text } from "react-native";
+import { Text, View, StyleSheet } from "react-native";
 
 export default function Layout() {
-  const { session, isLoading } = useAuth();
+  const { session, isLoading, shouldRedirectToSignIn } = useAuth();
+
+  if (shouldRedirectToSignIn || !session) {
+    return <Redirect href={"/sign-in"} />;
+  }
 
   if (isLoading) {
     return <Text>Loading...</Text>;
-  }
-
-  if (!session) {
-    return <Redirect href={"/sign-in"} />;
   }
 
   return (
@@ -46,3 +46,25 @@ export default function Layout() {
     </EditProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  errorContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+    backgroundColor: '#fff',
+  },
+  errorText: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#e74c3c',
+    marginBottom: 10,
+  },
+  errorMessage: {
+    fontSize: 14,
+    color: '#666',
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+});
