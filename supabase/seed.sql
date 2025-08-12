@@ -558,3 +558,69 @@ insert into "public"."interaction_status" ("id", "status") values
 	(4, 'match'),
 	(5, 'unmatch'),
 	(6, 'review');
+
+insert into "public"."venue_types" ("name", "emoji") values
+	('Café', '☕'),
+	('Cinema', '🎬'),
+	('Events', '🎉'),
+	('Restaurant', '🍽️');
+
+-- Insert cities
+insert into "public"."cities" ("name") values
+	('Rabat'),
+	('Casablanca'),
+	('Marrakech');
+
+-- Insert sample venues
+insert into "public"."venues" ("name", "city_id", "venue_type_id", "address", "description") values
+	-- Cafés in Rabat
+	('Café Maure', 1, 1, 'Kasbah des Oudaias, Rabat', 'Traditional Moroccan café with stunning views'),
+	('Paul Rabat', 1, 1, 'Avenue Mohammed V, Rabat', 'French bakery and café chain'),
+	
+	-- Restaurants in Rabat
+	('Dar Zaki', 1, 4, 'Rue Patrice Lumumba, Rabat', 'Authentic Moroccan cuisine'),
+	('Villa Mandarine', 1, 4, 'Souissi, Rabat', 'Fine dining with garden setting'),
+	
+	-- Cinemas in Rabat
+	('Megarama Rabat', 1, 2, 'Rabat Sale, Rabat', 'Modern multiplex cinema'),
+	
+	-- Cafés in Casablanca
+	('Rick''s Café', 2, 1, 'Place du Jardin Public, Casablanca', 'Inspired by the famous movie'),
+	('Café Central', 2, 1, 'Place Mohammed V, Casablanca', 'Historic café in city center'),
+	
+	-- Restaurants in Casablanca
+	('La Sqala', 2, 4, 'Boulevard des Almohades, Casablanca', 'Traditional Moroccan restaurant'),
+	('Le Cabestan', 2, 4, 'Boulevard de la Corniche, Casablanca', 'Seafood restaurant by the ocean'),
+	
+	-- Cinemas in Casablanca
+	('Megarama Casablanca', 2, 2, 'Morocco Mall, Casablanca', 'Premium cinema experience'),
+	
+	-- Cinemas in Marrakech
+	('Cinéma Colisée', 3, 2, 'Boulevard Mohammed V, Marrakech', 'Historic cinema in Gueliz'),
+	('Megarama Marrakech', 3, 2, 'Al Mazar Mall, Marrakech', 'Modern multiplex cinema'),
+	
+	-- Cafés in Marrakech
+	('Café de France', 3, 1, 'Jemaa el-Fnaa, Marrakech', 'Iconic café overlooking the main square'),
+	('Café des Épices', 3, 1, 'Rahba Lakdima, Marrakech', 'Rooftop café in the medina'),
+	
+	-- Restaurants in Marrakech
+	('Al Fassia', 3, 4, 'Gueliz, Marrakech', 'Renowned Moroccan cuisine'),
+	('Nomad', 3, 4, 'Rahba Lakdima, Marrakech', 'Modern Moroccan with rooftop terrace'),
+	
+	-- Events venues in Rabat
+	('Théâtre Mohammed V', 1, 3, 'Avenue Mohammed V, Rabat', 'Cultural events and performances'),
+	('Institut Français', 1, 3, 'Rue Al Yamama, Rabat', 'Cultural center with exhibitions and events'),
+	
+	-- Events venues in Casablanca
+	('Villa des Arts', 2, 3, 'Rue Brahim Roudani, Casablanca', 'Art exhibitions and cultural events'),
+	('Casa Port', 2, 3, 'Boulevard des Almohades, Casablanca', 'Event space and cultural venue'),
+	
+	-- Events venues in Marrakech
+	('Jemaa el-Fnaa', 3, 3, 'Medina, Marrakech', 'Traditional performances and events'),
+	('Palais des Congrès', 3, 3, 'Avenue Mohammed VI, Marrakech', 'Conference center and event venue');
+
+-- Insert date types
+insert into "public"."date_types" ("name", "description", "emoji", "max_participants") values
+	('1-on-1', 'A private date between two people', '💕', 2),
+	('Small Group', 'A casual group date with up to 4 people', '👥', 4),
+	('Large Group', 'A fun group activity with up to 6 people', '🎉', 6);

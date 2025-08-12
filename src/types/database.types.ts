@@ -17,10 +17,10 @@ export type Database = {
     Functions: {
       graphql: {
         Args: {
+          extensions?: Json
           operationName?: string
           query?: string
           variables?: Json
-          extensions?: Json
         }
         Returns: Json
       }
@@ -34,6 +34,54 @@ export type Database = {
   }
   public: {
     Tables: {
+      activity_levels: {
+        Row: {
+          id: number
+          name: string
+        }
+        Insert: {
+          id?: number
+          name: string
+        }
+        Update: {
+          id?: number
+          name?: string
+        }
+        Relationships: []
+      }
+      alcohol: {
+        Row: {
+          id: number
+          name: string
+        }
+        Insert: {
+          id?: number
+          name: string
+        }
+        Update: {
+          id?: number
+          name?: string
+        }
+        Relationships: []
+      }
+      causes: {
+        Row: {
+          icon: string | null
+          id: number
+          name: string
+        }
+        Insert: {
+          icon?: string | null
+          id?: number
+          name: string
+        }
+        Update: {
+          icon?: string | null
+          id?: number
+          name?: string
+        }
+        Relationships: []
+      }
       children: {
         Row: {
           id: number
@@ -49,7 +97,73 @@ export type Database = {
         }
         Relationships: []
       }
+      cities: {
+        Row: {
+          created_at: string | null
+          id: number
+          is_active: boolean | null
+          name: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: number
+          is_active?: boolean | null
+          name: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: number
+          is_active?: boolean | null
+          name?: string
+        }
+        Relationships: []
+      }
       covid_vaccine: {
+        Row: {
+          id: number
+          name: string
+        }
+        Insert: {
+          id?: number
+          name: string
+        }
+        Update: {
+          id?: number
+          name?: string
+        }
+        Relationships: []
+      }
+      date_types: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          emoji: string | null
+          id: number
+          is_active: boolean | null
+          max_participants: number
+          name: string
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          emoji?: string | null
+          id?: number
+          is_active?: boolean | null
+          max_participants?: number
+          name: string
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          emoji?: string | null
+          id?: number
+          is_active?: boolean | null
+          max_participants?: number
+          name?: string
+        }
+        Relationships: []
+      }
+      education_levels: {
         Row: {
           id: number
           name: string
@@ -206,7 +320,67 @@ export type Database = {
           },
         ]
       }
+      interests: {
+        Row: {
+          id: number
+          name: string
+        }
+        Insert: {
+          id?: number
+          name: string
+        }
+        Update: {
+          id?: number
+          name?: string
+        }
+        Relationships: []
+      }
+      job_titles: {
+        Row: {
+          id: number
+          name: string
+        }
+        Insert: {
+          id?: number
+          name: string
+        }
+        Update: {
+          id?: number
+          name?: string
+        }
+        Relationships: []
+      }
+      looking_for: {
+        Row: {
+          id: number
+          name: string
+        }
+        Insert: {
+          id?: number
+          name: string
+        }
+        Update: {
+          id?: number
+          name?: string
+        }
+        Relationships: []
+      }
       pets: {
+        Row: {
+          id: number
+          name: string
+        }
+        Insert: {
+          id?: number
+          name: string
+        }
+        Update: {
+          id?: number
+          name?: string
+        }
+        Relationships: []
+      }
+      political_orientations: {
         Row: {
           id: number
           name: string
@@ -262,6 +436,36 @@ export type Database = {
             columns: ["prompt_id"]
             isOneToOne: false
             referencedRelation: "prompts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profile_causes: {
+        Row: {
+          cause_id: number
+          profile_id: string
+        }
+        Insert: {
+          cause_id: number
+          profile_id: string
+        }
+        Update: {
+          cause_id?: number
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_causes_cause_id_fkey"
+            columns: ["cause_id"]
+            isOneToOne: false
+            referencedRelation: "causes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profile_causes_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -349,6 +553,36 @@ export type Database = {
           },
           {
             foreignKeyName: "profile_gender_preferences_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profile_interests: {
+        Row: {
+          interest_id: number
+          profile_id: string
+        }
+        Insert: {
+          interest_id: number
+          profile_id: string
+        }
+        Update: {
+          interest_id?: number
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_interests_interest_id_fkey"
+            columns: ["interest_id"]
+            isOneToOne: false
+            referencedRelation: "interests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profile_interests_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -451,80 +685,154 @@ export type Database = {
           },
         ]
       }
+      profile_qualities: {
+        Row: {
+          profile_id: string
+          quality_id: number
+        }
+        Insert: {
+          profile_id: string
+          quality_id: number
+        }
+        Update: {
+          profile_id?: string
+          quality_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_qualities_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profile_qualities_quality_id_fkey"
+            columns: ["quality_id"]
+            isOneToOne: false
+            referencedRelation: "qualities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
+          activity_level_id: number | null
+          alcohol_id: number | null
+          bio: string | null
           children_id: number | null
           covid_vaccine_id: number | null
           created_at: string
           dob: string | null
+          education_level_id: number | null
           family_plan_id: number | null
+          favorite_interest_id: number | null
           first_name: string | null
           gender_id: number | null
           height_cm: number | null
           id: string
+          job_title_id: number | null
           last_name: string | null
           latitude: number | null
           location: unknown | null
           longitude: number | null
+          looking_for_id: number | null
           max_age: number | null
           max_distance_km: number | null
           min_age: number | null
           neighborhood: string | null
           phone: string | null
+          political_orientation_id: number | null
+          religion_id: number | null
           sexuality_id: number | null
+          smoking_id: number | null
           updated_at: string
           user_id: string | null
           zodiac_sign_id: number | null
         }
         Insert: {
+          activity_level_id?: number | null
+          alcohol_id?: number | null
+          bio?: string | null
           children_id?: number | null
           covid_vaccine_id?: number | null
           created_at?: string
           dob?: string | null
+          education_level_id?: number | null
           family_plan_id?: number | null
+          favorite_interest_id?: number | null
           first_name?: string | null
           gender_id?: number | null
           height_cm?: number | null
           id?: string
+          job_title_id?: number | null
           last_name?: string | null
           latitude?: number | null
           location?: unknown | null
           longitude?: number | null
+          looking_for_id?: number | null
           max_age?: number | null
           max_distance_km?: number | null
           min_age?: number | null
           neighborhood?: string | null
           phone?: string | null
+          political_orientation_id?: number | null
+          religion_id?: number | null
           sexuality_id?: number | null
+          smoking_id?: number | null
           updated_at?: string
           user_id?: string | null
           zodiac_sign_id?: number | null
         }
         Update: {
+          activity_level_id?: number | null
+          alcohol_id?: number | null
+          bio?: string | null
           children_id?: number | null
           covid_vaccine_id?: number | null
           created_at?: string
           dob?: string | null
+          education_level_id?: number | null
           family_plan_id?: number | null
+          favorite_interest_id?: number | null
           first_name?: string | null
           gender_id?: number | null
           height_cm?: number | null
           id?: string
+          job_title_id?: number | null
           last_name?: string | null
           latitude?: number | null
           location?: unknown | null
           longitude?: number | null
+          looking_for_id?: number | null
           max_age?: number | null
           max_distance_km?: number | null
           min_age?: number | null
           neighborhood?: string | null
           phone?: string | null
+          political_orientation_id?: number | null
+          religion_id?: number | null
           sexuality_id?: number | null
+          smoking_id?: number | null
           updated_at?: string
           user_id?: string | null
           zodiac_sign_id?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "profiles_activity_level_id_fkey"
+            columns: ["activity_level_id"]
+            isOneToOne: false
+            referencedRelation: "activity_levels"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_alcohol_id_fkey"
+            columns: ["alcohol_id"]
+            isOneToOne: false
+            referencedRelation: "alcohol"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "profiles_children_id_fkey"
             columns: ["children_id"]
@@ -540,10 +848,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "profiles_education_level_id_fkey"
+            columns: ["education_level_id"]
+            isOneToOne: false
+            referencedRelation: "education_levels"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "profiles_family_plan_id_fkey"
             columns: ["family_plan_id"]
             isOneToOne: false
             referencedRelation: "family_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_favorite_interest_id_fkey"
+            columns: ["favorite_interest_id"]
+            isOneToOne: false
+            referencedRelation: "interests"
             referencedColumns: ["id"]
           },
           {
@@ -554,10 +876,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "profiles_job_title_id_fkey"
+            columns: ["job_title_id"]
+            isOneToOne: false
+            referencedRelation: "job_titles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_looking_for_id_fkey"
+            columns: ["looking_for_id"]
+            isOneToOne: false
+            referencedRelation: "looking_for"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_political_orientation_id_fkey"
+            columns: ["political_orientation_id"]
+            isOneToOne: false
+            referencedRelation: "political_orientations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_religion_id_fkey"
+            columns: ["religion_id"]
+            isOneToOne: false
+            referencedRelation: "religions"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "profiles_sexuality_id_fkey"
             columns: ["sexuality_id"]
             isOneToOne: false
             referencedRelation: "sexualities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_smoking_id_fkey"
+            columns: ["smoking_id"]
+            isOneToOne: false
+            referencedRelation: "smoking"
             referencedColumns: ["id"]
           },
           {
@@ -599,6 +956,39 @@ export type Database = {
         }
         Relationships: []
       }
+      qualities: {
+        Row: {
+          icon: string | null
+          id: number
+          name: string
+        }
+        Insert: {
+          icon?: string | null
+          id?: number
+          name: string
+        }
+        Update: {
+          icon?: string | null
+          id?: number
+          name?: string
+        }
+        Relationships: []
+      }
+      religions: {
+        Row: {
+          id: number
+          name: string
+        }
+        Insert: {
+          id?: number
+          name: string
+        }
+        Update: {
+          id?: number
+          name?: string
+        }
+        Relationships: []
+      }
       sexualities: {
         Row: {
           id: number
@@ -613,6 +1003,96 @@ export type Database = {
           name?: string
         }
         Relationships: []
+      }
+      smoking: {
+        Row: {
+          id: number
+          name: string
+        }
+        Insert: {
+          id?: number
+          name: string
+        }
+        Update: {
+          id?: number
+          name?: string
+        }
+        Relationships: []
+      }
+      venue_types: {
+        Row: {
+          created_at: string
+          emoji: string
+          id: number
+          is_active: boolean
+          name: string
+        }
+        Insert: {
+          created_at?: string
+          emoji: string
+          id?: number
+          is_active?: boolean
+          name: string
+        }
+        Update: {
+          created_at?: string
+          emoji?: string
+          id?: number
+          is_active?: boolean
+          name?: string
+        }
+        Relationships: []
+      }
+      venues: {
+        Row: {
+          address: string | null
+          city_id: number
+          created_at: string | null
+          description: string | null
+          id: number
+          image_url: string | null
+          is_active: boolean | null
+          name: string
+          venue_type_id: number
+        }
+        Insert: {
+          address?: string | null
+          city_id: number
+          created_at?: string | null
+          description?: string | null
+          id?: number
+          image_url?: string | null
+          is_active?: boolean | null
+          name: string
+          venue_type_id: number
+        }
+        Update: {
+          address?: string | null
+          city_id?: number
+          created_at?: string | null
+          description?: string | null
+          id?: number
+          image_url?: string | null
+          is_active?: boolean | null
+          name?: string
+          venue_type_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "venues_city_id_fkey"
+            columns: ["city_id"]
+            isOneToOne: false
+            referencedRelation: "cities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "venues_venue_type_id_fkey"
+            columns: ["venue_type_id"]
+            isOneToOne: false
+            referencedRelation: "venue_types"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       zodiac_signs: {
         Row: {
@@ -637,85 +1117,88 @@ export type Database = {
       get_likes: {
         Args: Record<PropertyKey, never>
         Returns: {
+          answer_text: string
           id: string
           photo_url: string
-          answer_text: string
-          question: string
           profile: Json
+          question: string
         }[]
       }
       get_profile: {
         Args: Record<PropertyKey, never>
         Returns: {
-          id: string
-          first_name: string
-          last_name: string
+          activity_level: Json
+          alcohol: Json
+          answers: Json
+          avatar_url: string
+          bio: string
+          causes: Json
+          children: Json
+          covid_vaccine: Json
           dob: string
+          education_level: Json
+          ethnicities: Json
+          ethnicity_preferences: Json
+          family_plan: Json
+          favorite_interest: Json
+          first_name: string
+          gender: Json
+          gender_preferences: Json
           height_cm: number
-          neighborhood: string
+          id: string
+          interests: Json
+          job_title: Json
+          last_name: string
           latitude: number
           longitude: number
+          looking_for: Json
+          max_age: number
           max_distance_km: number
           min_age: number
-          max_age: number
-          phone: string
-          children: Json
-          family_plan: Json
-          covid_vaccine: Json
-          zodiac_sign: Json
-          sexuality: Json
-          gender: Json
-          ethnicities: Json
+          neighborhood: string
           pets: Json
-          pronouns: Json
-          ethnicity_preferences: Json
-          gender_preferences: Json
-          answers: Json
+          phone: string
           photos: Json
-          avatar_url: string
+          political_orientation: Json
+          pronouns: Json
+          qualities: Json
+          religion: Json
+          sexuality: Json
+          smoking: Json
+          zodiac_sign: Json
         }[]
       }
       get_profiles: {
-        Args: {
-          page_size: number
-        }
+        Args: { page_size: number }
         Returns: {
-          id: string
-          first_name: string
           age: number
-          height_cm: number
-          neighborhood: string
-          children: string
-          family_plan: string
-          covid_vaccine: string
-          zodiac_sign: string
-          gender: string
-          sexuality: string
-          ethnicities: string[]
-          pets: string[]
-          pronouns: string[]
-          photos: Json
           answers: Json
+          children: string
+          covid_vaccine: string
+          ethnicities: string[]
+          family_plan: string
+          first_name: string
+          gender: string
+          height_cm: number
+          id: string
+          neighborhood: string
+          pets: string[]
+          photos: Json
+          pronouns: string[]
+          sexuality: string
+          zodiac_sign: string
         }[]
       }
       like_profile: {
-        Args: {
-          profile: string
-          photo?: string
-          answer?: string
-        }
+        Args: { answer?: string; photo?: string; profile: string }
         Returns: string
       }
       match: {
-        Args: {
-          interaction: string
-        }
+        Args: { interaction: string }
         Returns: undefined
       }
       remove_like: {
-        Args: {
-          interaction: string
-        }
+        Args: { interaction: string }
         Returns: undefined
       }
       review_profiles: {
@@ -723,71 +1206,67 @@ export type Database = {
         Returns: undefined
       }
       skip_profile: {
-        Args: {
-          profile: string
-        }
+        Args: { profile: string }
         Returns: string
       }
       unmatch: {
-        Args: {
-          interaction: string
-        }
+        Args: { interaction: string }
         Returns: undefined
       }
       update_age_range: {
-        Args: {
-          min_age: number
-          max_age: number
-        }
+        Args: { max_age: number; min_age: number }
         Returns: undefined
       }
       update_distance: {
-        Args: {
-          distance: number
-        }
+        Args: { distance: number }
         Returns: undefined
       }
       update_ethnicity_preferences: {
-        Args: {
-          ethnicity_preferences: number[]
-        }
+        Args: { ethnicity_preferences: number[] }
         Returns: undefined
       }
       update_gender_preferences: {
-        Args: {
-          gender_preferences: number[]
-        }
+        Args: { gender_preferences: number[] }
         Returns: undefined
       }
       update_location: {
-        Args: {
-          latitude: number
-          longitude: number
-          neighborhood: string
-        }
+        Args: { latitude: number; longitude: number; neighborhood: string }
         Returns: undefined
       }
       update_profile: {
         Args: {
-          first_name?: string
-          last_name?: string
+          activity_level?: number
+          alcohol?: number
+          answers?: Json
+          bio?: string
+          causes?: number[]
+          children?: number
+          covid_vaccine?: number
           dob?: string
+          education_level?: number
+          ethnicities?: number[]
+          family_plan?: number
+          favorite_interest?: number
+          first_name?: string
+          gender?: number
+          gender_preferences?: number[]
           height_cm?: number
-          neighborhood?: string
+          interests?: number[]
+          job_title?: number
+          last_name?: string
           latitude?: number
           longitude?: number
-          children?: number
-          family_plan?: number
-          covid_vaccine?: number
-          zodiac_sign?: number
-          sexuality?: number
-          gender?: number
-          ethnicities?: number[]
+          looking_for?: number
+          neighborhood?: string
           pets?: number[]
-          pronouns?: number[]
-          gender_preferences?: number[]
-          answers?: Json
           photos?: Json
+          political_orientation?: number
+          pronouns?: number[]
+          qualities?: number[]
+          religion?: number
+          sexuality?: number
+          smoking?: number
+          zodiac_sign?: number
         }
         Returns: undefined
       }
@@ -801,27 +1280,33 @@ export type Database = {
   }
 }
 
-type PublicSchema = Database[Extract<keyof Database, "public">]
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
 
 export type Tables<
-  PublicTableNameOrOptions extends
-    | keyof (PublicSchema["Tables"] & PublicSchema["Views"])
-    | { schema: keyof Database },
-  TableName extends PublicTableNameOrOptions extends { schema: keyof Database }
-    ? keyof (Database[PublicTableNameOrOptions["schema"]]["Tables"] &
-        Database[PublicTableNameOrOptions["schema"]]["Views"])
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
     : never = never,
-> = PublicTableNameOrOptions extends { schema: keyof Database }
-  ? (Database[PublicTableNameOrOptions["schema"]]["Tables"] &
-      Database[PublicTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
       Row: infer R
     }
     ? R
     : never
-  : PublicTableNameOrOptions extends keyof (PublicSchema["Tables"] &
-        PublicSchema["Views"])
-    ? (PublicSchema["Tables"] &
-        PublicSchema["Views"])[PublicTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
         Row: infer R
       }
       ? R
@@ -829,20 +1314,24 @@ export type Tables<
     : never
 
 export type TablesInsert<
-  PublicTableNameOrOptions extends
-    | keyof PublicSchema["Tables"]
-    | { schema: keyof Database },
-  TableName extends PublicTableNameOrOptions extends { schema: keyof Database }
-    ? keyof Database[PublicTableNameOrOptions["schema"]]["Tables"]
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never = never,
-> = PublicTableNameOrOptions extends { schema: keyof Database }
-  ? Database[PublicTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Insert: infer I
     }
     ? I
     : never
-  : PublicTableNameOrOptions extends keyof PublicSchema["Tables"]
-    ? PublicSchema["Tables"][PublicTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
         Insert: infer I
       }
       ? I
@@ -850,20 +1339,24 @@ export type TablesInsert<
     : never
 
 export type TablesUpdate<
-  PublicTableNameOrOptions extends
-    | keyof PublicSchema["Tables"]
-    | { schema: keyof Database },
-  TableName extends PublicTableNameOrOptions extends { schema: keyof Database }
-    ? keyof Database[PublicTableNameOrOptions["schema"]]["Tables"]
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
     : never = never,
-> = PublicTableNameOrOptions extends { schema: keyof Database }
-  ? Database[PublicTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
       Update: infer U
     }
     ? U
     : never
-  : PublicTableNameOrOptions extends keyof PublicSchema["Tables"]
-    ? PublicSchema["Tables"][PublicTableNameOrOptions] extends {
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
         Update: infer U
       }
       ? U
@@ -871,30 +1364,45 @@ export type TablesUpdate<
     : never
 
 export type Enums<
-  PublicEnumNameOrOptions extends
-    | keyof PublicSchema["Enums"]
-    | { schema: keyof Database },
-  EnumName extends PublicEnumNameOrOptions extends { schema: keyof Database }
-    ? keyof Database[PublicEnumNameOrOptions["schema"]]["Enums"]
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
     : never = never,
-> = PublicEnumNameOrOptions extends { schema: keyof Database }
-  ? Database[PublicEnumNameOrOptions["schema"]]["Enums"][EnumName]
-  : PublicEnumNameOrOptions extends keyof PublicSchema["Enums"]
-    ? PublicSchema["Enums"][PublicEnumNameOrOptions]
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
     : never
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
-    | keyof PublicSchema["CompositeTypes"]
-    | { schema: keyof Database },
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
   CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
-    schema: keyof Database
+    schema: keyof DatabaseWithoutInternals
   }
-    ? keyof Database[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
     : never = never,
-> = PublicCompositeTypeNameOrOptions extends { schema: keyof Database }
-  ? Database[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
-  : PublicCompositeTypeNameOrOptions extends keyof PublicSchema["CompositeTypes"]
-    ? PublicSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
     : never
+
+export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
+  public: {
+    Enums: {},
+  },
+} as const
 

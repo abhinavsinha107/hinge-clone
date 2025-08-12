@@ -49,6 +49,15 @@ export default function Layout() {
         }}
       />
       <Tabs.Screen
+        name="dates"
+        options={{
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="calendar-outline" color={color} size={size} />
+          ),
+          headerShown: false,
+        }}
+      />
+      <Tabs.Screen
         name="matches"
         options={{
           tabBarIcon: ({ color, size }) => (

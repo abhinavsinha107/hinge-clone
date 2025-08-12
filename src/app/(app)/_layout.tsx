@@ -1,7 +1,7 @@
 import { useAuth } from "@/store/auth";
 import { EditProvider } from "@/store/edit";
 import { Redirect, Stack } from "expo-router";
-import { Text, View, StyleSheet } from "react-native";
+import { StyleSheet, Text } from "react-native";
 
 export default function Layout() {
   const { session, isLoading, shouldRedirectToSignIn } = useAuth();
