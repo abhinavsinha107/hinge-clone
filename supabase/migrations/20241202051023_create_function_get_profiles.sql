@@ -57,9 +57,42 @@ with filtered_profiles as (
   select p.*
   from profiles p
   where p.id <> v_profile_id
+    -- Basic compatibility filters
     and extract(year from age(p.dob)) between current_profile.min_age and current_profile.max_age
     and extract(year from age(current_profile.dob)) between p.min_age and p.max_age
     and st_dwithin(p.location, current_profile.location, current_profile.max_distance_km * 1000)
+    -- MUTUAL GENDER COMPATIBILITY: Both users must be interested in each other's gender
+    and exists (
+      select 1 from profile_gender_preferences pgp_current
+      where pgp_current.profile_id = v_profile_id 
+      and pgp_current.gender_id = p.gender_id
+    )
+    and exists (
+      select 1 from profile_gender_preferences pgp_target
+      where pgp_target.profile_id = p.id 
+      and pgp_target.gender_id = current_profile.gender_id
+    )
+    -- MUTUAL ETHNICITY COMPATIBILITY (if preferences are set)
+    and (
+      -- If current user has ethnicity preferences, target must match at least one
+      not exists (select 1 from profile_ethnicity_preferences where profile_id = v_profile_id)
+      or exists (
+        select 1 from profile_ethnicity_preferences pep_current
+        join profile_ethnicities pe_target on pe_target.ethnicity_id = pep_current.ethnicity_id
+        where pep_current.profile_id = v_profile_id 
+        and pe_target.profile_id = p.id
+      )
+    )
+    and (
+      -- If target user has ethnicity preferences, current user must match at least one
+      not exists (select 1 from profile_ethnicity_preferences where profile_id = p.id)
+      or exists (
+        select 1 from profile_ethnicity_preferences pep_target
+        join profile_ethnicities pe_current on pe_current.ethnicity_id = pep_target.ethnicity_id
+        where pep_target.profile_id = p.id 
+        and pe_current.profile_id = v_profile_id
+      )
+    )
 )
 select
   p.id,
@@ -118,26 +151,14 @@ left join covid_vaccine on covid_vaccine.id = p.covid_vaccine_id
 left join zodiac_signs on zodiac_signs.id = p.zodiac_sign_id
 left join genders on genders.id = p.gender_id
 left join sexualities on sexualities.id = p.sexuality_id
-left join profile_gender_preferences pgp_cp on pgp_cp.profile_id = v_profile_id
-left join profile_gender_preferences pgp_p on pgp_p.profile_id = p.id
-left join profile_ethnicity_preferences pep_cp on pep_cp.profile_id = v_profile_id
-left join profile_ethnicity_preferences pep_p on pep_p.profile_id = p.id
 left join interactions i_cp on i_cp.target_id = p.id and i_cp.actor_id = v_profile_id
 left join interactions i_p on i_p.target_id = v_profile_id and i_p.actor_id = p.id
-where (p.gender_id = pgp_cp.gender_id or pgp_cp.gender_id is null) 
-  and (current_profile.gender_id = pgp_p.gender_id or pgp_p.gender_id is null)
-  and (pep_cp.ethnicity_id in (
-    select profile_ethnicities.ethnicity_id 
-    from profile_ethnicities
-    where profile_ethnicities.profile_id = p.id
-  ) or pep_cp.ethnicity_id is null)
-  and (pep_p.ethnicity_id in (
-    select profile_ethnicities.ethnicity_id
-    from profile_ethnicities
-    where profile_ethnicities.profile_id = v_profile_id
-  ) or pep_p.ethnicity_id is null)
-  and (i_cp.status_id is null or i_cp.status_id in (review_status, unmatch_status))
+where 
+  -- Don't show profiles we've already interacted with (except for review/unmatch which can be reshown)
+  (i_cp.status_id is null or i_cp.status_id in (review_status, unmatch_status))
+  -- Don't show profiles who have already liked/matched us (to prevent duplicate interactions)
   and (i_p.status_id is null or i_p.status_id not in (like_status, match_status))
+order by random() -- Randomize the order for better discovery experience
 limit get_profiles.page_size;
 end;
 $$;

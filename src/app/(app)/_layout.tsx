@@ -42,6 +42,14 @@ export default function Layout() {
           name="preferences"
           options={{ animation: "slide_from_bottom" }}
         />
+        <Stack.Screen
+          name="date-details"
+          options={{ animation: "slide_from_bottom" }}
+        />
+        <Stack.Screen
+          name="manage-date"
+          options={{ animation: "slide_from_bottom" }}
+        />
       </Stack>
     </EditProvider>
   );

@@ -13,9 +13,6 @@ export const useMyProfile = () => {
         .single();
       if (error) throw error;
       
-      console.log("📝 Interests data:", (data as any)?.interests);
-      console.log("⭐ Favorite interest:", (data as any)?.favorite_interest);
-      
       return data;
     },
     initialData: null,

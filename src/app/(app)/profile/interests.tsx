@@ -1,18 +1,13 @@
-import { useState, useEffect } from "react";
-import { View, Text, TouchableOpacity, ScrollView } from "react-native";
-import { router } from "expo-router";
+import { useInterests } from "@/api/options";
 import { StackHeaderV4 } from "@/components/stack-header-v4";
 import { useEdit } from "@/store/edit";
-import { useInterests } from "@/api/options";
+import { router } from "expo-router";
+import { useEffect, useState } from "react";
+import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 
 export default function Page() {
   const { edits, setEdits } = useEdit();
   const { data: allInterests } = useInterests();
-  
-  // Debug logging to see what's in edits
-  console.log("🔧 Interests Component - edits object:", edits);
-  console.log("🔧 Interests Component - edits.interests:", edits?.interests);
-  console.log("🔧 Interests Component - edits.favorite_interest:", edits?.favorite_interest);
   
   const [selectedInterests, setSelectedInterests] = useState(edits?.interests || []);
   const [favoriteInterest, setFavoriteInterest] = useState(edits?.favorite_interest || null);

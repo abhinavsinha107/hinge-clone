@@ -135,36 +135,7 @@ export default function Page() {
           </View>
         </View>
 
-        {/* Profile Completion Section */}
-        <View className="mt-4 mb-6">
-          <View className="flex-row items-center justify-between mb-2">
-            <Text className="text-lg font-poppins-semibold text-gray-800">
-              Profile Completion
-            </Text>
-            <Text className="text-lg font-poppins-bold text-gray-900">
-              {completionPercentage}%
-            </Text>
-          </View>
-          
-          <AnimatedProgressBar percentage={completionPercentage} />
-          
-          <View className="flex-row items-center mt-2">
-            <Ionicons 
-              name={completionPercentage >= 80 ? "checkmark-circle" : "information-circle"} 
-              className={`text-sm mr-1 ${
-                completionPercentage >= 80 ? 'text-green-500' : 'text-orange-500'
-              }`}
-            />
-            <Text className="text-sm text-gray-600">
-              {completionPercentage >= 80 
-                ? "Great! Your profile looks complete" 
-                : completionPercentage >= 50
-                ? "Almost there! Add more details to stand out"
-                : "Complete your profile to get more matches"
-              }
-            </Text>
-          </View>
-        </View>
+
 
         <View className="items-center gap-2 my-8">
           <AnimatedCircularProgress percentage={completionPercentage}>
@@ -178,11 +149,44 @@ export default function Page() {
               />
             </Pressable>
           </AnimatedCircularProgress>
-          <View className="flex-row items-center gap-2 mt-2">
-            <Text className="text-2xl font-poppins-semibold">
-              {profile?.first_name}
-            </Text>
-            <MaterialIcons name="verified" size={24} color="blue" />
+          <View className="items-center mt-2">
+            <View className="flex-row items-center gap-2 mb-3">
+              <Text className="text-2xl font-poppins-semibold">
+                {profile?.first_name}
+              </Text>
+              <MaterialIcons name="verified" size={24} color="blue" />
+            </View>
+            
+            {/* Profile Detail Tags */}
+            <View className="flex-row flex-wrap justify-center gap-2 max-w-xs">
+              {profile?.dob && (
+                <View className="bg-gray-100 px-3 py-1 rounded-full">
+                  <Text className="text-sm font-medium text-gray-700">
+                    {new Date().getFullYear() - new Date(profile.dob).getFullYear()}
+                  </Text>
+                </View>
+              )}
+              {profile?.neighborhood && (
+                <View className="bg-gray-100 px-3 py-1 rounded-full">
+                  <Text className="text-sm font-medium text-gray-700">{profile.neighborhood}</Text>
+                </View>
+              )}
+              {profile?.job_title?.name && (
+                <View className="bg-gray-100 px-3 py-1 rounded-full">
+                  <Text className="text-sm font-medium text-gray-700">{profile.job_title.name}</Text>
+                </View>
+              )}
+              {profile?.education_level?.name && (
+                <View className="bg-gray-100 px-3 py-1 rounded-full">
+                  <Text className="text-sm font-medium text-gray-700">{profile.education_level.name}</Text>
+                </View>
+              )}
+              {profile?.height_cm && (
+                <View className="bg-gray-100 px-3 py-1 rounded-full">
+                  <Text className="text-sm font-medium text-gray-700">{Math.round(profile.height_cm / 2.54)}"</Text>
+                </View>
+              )}
+            </View>
           </View>
         </View>
       </View>

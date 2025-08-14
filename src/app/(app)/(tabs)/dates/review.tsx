@@ -1,12 +1,14 @@
 import { useCities, useVenuesByCity } from "@/api/cities-venues";
 import { useDateTypes } from "@/api/date-types";
 import { useVenueTypes } from "@/api/venue-types";
+import { useCreateDate } from "@/api/dates";
+import { supabase } from "@/lib/supabase";
 import AnimatedStepper from "@/components/animated-stepper";
 import { Ionicons } from "@expo/vector-icons";
 import { format } from "date-fns";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { ScrollView, Text, TextInput, TouchableOpacity, View, Alert } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function ReviewScreen() {
@@ -26,7 +28,7 @@ export default function ReviewScreen() {
     selectedTime: string;
   }>();
 
-  const [dateTitle, setDateTitle] = useState("");
+
   const [message, setMessage] = useState("");
   const [isCreating, setIsCreating] = useState(false);
 
@@ -55,24 +57,49 @@ export default function ReviewScreen() {
     router.back();
   };
 
-  const isButtonEnabled = dateTitle.trim().length >= 3 && !isCreating;
+  const isButtonEnabled = !isCreating;
 
   const handleCreateDate = async () => {
-    if (!dateTitle.trim() || dateTitle.trim().length < 3) {
-      alert("Please add a title with at least 3 characters");
+    if (!dateObj || !timeObj) {
+      Alert.alert("Invalid Date/Time", "Please select a valid date and time");
       return;
     }
 
     setIsCreating(true);
     try {
-      // TODO: Implement actual date creation logic with Supabase
-      await new Promise(resolve => setTimeout(resolve, 2000)); // Simulate API call
-      
+      // Combine date and time into a single datetime
+      const combinedDateTime = new Date(dateObj);
+      combinedDateTime.setHours(timeObj.getHours(), timeObj.getMinutes(), 0, 0);
+
+      // Call the create_date database function directly
+      const { data, error } = await (supabase.rpc as any)('create_date', {
+        p_date_type_id: parseInt(dateTypeId || '0'),
+        p_venue_type_id: parseInt(venueTypeId || '0'),
+        p_venue_id: parseInt(venueId || '0'),
+        p_description: message.trim() || null,
+        p_date_time: combinedDateTime.toISOString(),
+      });
+
+      if (error) {
+        console.error('Date creation error:', error);
+        Alert.alert("Error", "Failed to create date. Please try again.");
+        return;
+      }
+
       // Show success and navigate back to dates main screen
-      alert("🎉 Date created successfully! Check your Dates tab to see it.");
-      router.push('/dates');
+      Alert.alert(
+        "Success! 🎉", 
+        "Your date has been created successfully! Check your Dates tab to see it.",
+        [
+          {
+            text: "OK",
+            onPress: () => router.push('/dates')
+          }
+        ]
+      );
     } catch (error) {
-      alert("Failed to create date. Please try again.");
+      console.error('Unexpected error:', error);
+      Alert.alert("Error", "An unexpected error occurred. Please try again.");
     } finally {
       setIsCreating(false);
     }
@@ -173,25 +200,7 @@ export default function ReviewScreen() {
           </View>
         </View>
 
-        {/* Date Title Section */}
-        <View className="mb-8">
-          <Text className="text-lg font-semibold mb-4 text-gray-800">
-            ✨ Date Title <Text className="text-red-500">*</Text>
-          </Text>
-          <View className="bg-gray-50 rounded-2xl border border-gray-200 p-4">
-            <TextInput
-              value={dateTitle}
-              onChangeText={setDateTitle}
-              placeholder="Give your date a catchy title..."
-              placeholderTextColor="#9CA3AF"
-              className="text-gray-800"
-              maxLength={50}
-            />
-          </View>
-          <Text className="text-gray-500 text-sm mt-2">
-            This will be the main title others see for your date
-          </Text>
-        </View>
+
 
         {/* Personal Message Section */}
         <View className="mb-8">

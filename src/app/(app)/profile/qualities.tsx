@@ -1,9 +1,9 @@
-import { useState, useEffect } from "react";
-import { View, Text, TouchableOpacity, ScrollView } from "react-native";
-import { router } from "expo-router";
+import { useQualities } from "@/api/options";
 import { StackHeaderV4 } from "@/components/stack-header-v4";
 import { useEdit } from "@/store/edit";
-import { useQualities } from "@/api/options";
+import { router } from "expo-router";
+import { useEffect, useState } from "react";
+import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 
 export default function Page() {
   const { edits, setEdits } = useEdit();
@@ -13,7 +13,6 @@ export default function Page() {
 
   // Sync component state with edits when edits changes
   useEffect(() => {
-    console.log("🔄 Syncing qualities component state with edits:", edits?.qualities);
     setSelectedQualities(edits?.qualities || []);
   }, [edits?.qualities]);
   const maxQualities = 3;

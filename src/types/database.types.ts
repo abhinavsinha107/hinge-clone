@@ -133,6 +133,48 @@ export type Database = {
         }
         Relationships: []
       }
+      date_requests: {
+        Row: {
+          created_at: string
+          date_id: string
+          id: string
+          profile_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          date_id: string
+          id?: string
+          profile_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          date_id?: string
+          id?: string
+          profile_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "date_requests_date_id_fkey"
+            columns: ["date_id"]
+            isOneToOne: false
+            referencedRelation: "dates"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "date_requests_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       date_types: {
         Row: {
           created_at: string | null
@@ -162,6 +204,80 @@ export type Database = {
           name?: string
         }
         Relationships: []
+      }
+      dates: {
+        Row: {
+          created_at: string
+          creator_id: string
+          current_participants: number
+          date_time: string
+          date_type_id: number
+          description: string | null
+          id: string
+          max_participants: number
+          status: string
+          updated_at: string
+          venue_id: number
+          venue_type_id: number
+        }
+        Insert: {
+          created_at?: string
+          creator_id: string
+          current_participants?: number
+          date_time: string
+          date_type_id: number
+          description?: string | null
+          id?: string
+          max_participants: number
+          status?: string
+          updated_at?: string
+          venue_id: number
+          venue_type_id: number
+        }
+        Update: {
+          created_at?: string
+          creator_id?: string
+          current_participants?: number
+          date_time?: string
+          date_type_id?: number
+          description?: string | null
+          id?: string
+          max_participants?: number
+          status?: string
+          updated_at?: string
+          venue_id?: number
+          venue_type_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dates_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dates_date_type_id_fkey"
+            columns: ["date_type_id"]
+            isOneToOne: false
+            referencedRelation: "date_types"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dates_venue_id_fkey"
+            columns: ["venue_id"]
+            isOneToOne: false
+            referencedRelation: "venues"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dates_venue_type_id_fkey"
+            columns: ["venue_type_id"]
+            isOneToOne: false
+            referencedRelation: "venue_types"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       education_levels: {
         Row: {
@@ -1114,6 +1230,53 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      check_user_request_status: {
+        Args: { p_date_id: string }
+        Returns: Json
+      }
+      create_date: {
+        Args: {
+          p_date_time: string
+          p_date_type_id: number
+          p_description: string
+          p_venue_id: number
+          p_venue_type_id: number
+        }
+        Returns: string
+      }
+      get_available_dates: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          city_name: string
+          created_at: string
+          creator_first_name: string
+          creator_id: string
+          current_participants: number
+          date_time: string
+          date_type_emoji: string
+          date_type_id: number
+          date_type_name: string
+          description: string
+          id: string
+          max_participants: number
+          request_status: string
+          status: string
+          updated_at: string
+          venue_id: number
+          venue_name: string
+          venue_type_emoji: string
+          venue_type_id: number
+          venue_type_name: string
+        }[]
+      }
+      get_date_details: {
+        Args: { p_date_id: string }
+        Returns: Json
+      }
+      get_date_requests: {
+        Args: { p_date_id: string }
+        Returns: Json
+      }
       get_likes: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1122,6 +1285,55 @@ export type Database = {
           photo_url: string
           profile: Json
           question: string
+        }[]
+      }
+      get_matched_dates: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          city_name: string
+          created_at: string
+          creator_first_name: string
+          creator_id: string
+          current_participants: number
+          date_time: string
+          date_type_emoji: string
+          date_type_id: number
+          date_type_name: string
+          description: string
+          id: string
+          max_participants: number
+          request_status: string
+          status: string
+          updated_at: string
+          venue_id: number
+          venue_name: string
+          venue_type_emoji: string
+          venue_type_id: number
+          venue_type_name: string
+        }[]
+      }
+      get_my_dates: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          city_name: string
+          created_at: string
+          creator_first_name: string
+          creator_id: string
+          current_participants: number
+          date_time: string
+          date_type_emoji: string
+          date_type_id: number
+          date_type_name: string
+          description: string
+          id: string
+          max_participants: number
+          status: string
+          updated_at: string
+          venue_id: number
+          venue_name: string
+          venue_type_emoji: string
+          venue_type_id: number
+          venue_type_name: string
         }[]
       }
       get_profile: {
@@ -1193,6 +1405,10 @@ export type Database = {
         Args: { answer?: string; photo?: string; profile: string }
         Returns: string
       }
+      manage_date_request: {
+        Args: { p_action: string; p_request_id: string }
+        Returns: Json
+      }
       match: {
         Args: { interaction: string }
         Returns: undefined
@@ -1204,6 +1420,10 @@ export type Database = {
       review_profiles: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      send_join_request: {
+        Args: { p_date_id: string }
+        Returns: Json
       }
       skip_profile: {
         Args: { profile: string }
