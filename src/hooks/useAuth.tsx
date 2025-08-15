@@ -107,8 +107,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
 
       if (error) throw error;
-    } catch (error: any) {
-      throw new Error(error.message || "Failed to sign in");
+    } catch (error) {
+      throw new Error((error as any).message || "Failed to sign in");
     }
   }
 
@@ -133,8 +133,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           created_at: new Date().toISOString(),
         });
       }
-    } catch (error: any) {
-      throw new Error(error.message || "Failed to sign up");
+    } catch (error) {
+      throw new Error((error as any).message || "Failed to sign up");
     }
   }
 
@@ -143,8 +143,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await supabase.auth.signOut();
       await AsyncStorage.clear();
       setUser(null);
-    } catch (error: any) {
-      throw new Error(error.message || "Failed to sign out");
+    } catch (error) {
+      throw new Error((error as any).message || "Failed to sign out");
     }
   }
 
@@ -160,8 +160,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (error) throw error;
 
       setUser({ ...user, ...updates });
-    } catch (error: any) {
-      throw new Error(error.message || "Failed to update user");
+    } catch (error) {
+      throw new Error((error as any).message || "Failed to update user");
     }
   }
 

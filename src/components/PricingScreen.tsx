@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from "react";
+import Constants from "expo-constants";
+import * as Device from "expo-device";
 import {
   View,
   Text,
@@ -248,15 +250,41 @@ export default function PricingScreen() {
   const [purchaseLoading, setPurchaseLoading] = useState(false);
 
   useEffect(() => {
+    // Check if we're in a supported environment for IAP
+    const isExpoGo = Constants.appOwnership === "expo";
+    const isSimulator = Device.isDevice === false;
+
+    if (isExpoGo || isSimulator) {
+      console.log(
+        "IAP not available in Expo Go or simulator - showing demo mode",
+      );
+      setLoading(false);
+      // Set demo mode flag if needed
+      return;
+    }
+
     initializeIAP();
     return () => {
-      RNIap.endConnection();
+      RNIap.endConnection().catch(() => {
+        // Ignore connection end errors
+      });
     };
   }, []);
 
   const initializeIAP = async () => {
     try {
       setLoading(true);
+
+      // Check if IAP is available
+      const isExpoGo = Constants.appOwnership === "expo";
+      const isSimulator = Device.isDevice === false;
+
+      if (isExpoGo || isSimulator) {
+        console.warn("IAP is not available in Expo Go or simulator");
+        // Set a flag to show demo pricing
+        setCurrentTier("free");
+        return;
+      }
 
       // Initialize IAP connection
       const result = await RNIap.initConnection();
@@ -291,12 +319,19 @@ export default function PricingScreen() {
 
       // Check for pending purchases
       await RNIap.getAvailablePurchases();
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error initializing IAP:", error);
-      Alert.alert(
-        "Error",
-        "Failed to load subscription options. Please try again later.",
-      );
+
+      // Only show alert for real errors, not environment limitations
+      if (error.code !== "E_IAP_NOT_AVAILABLE") {
+        Alert.alert(
+          "Error",
+          "Failed to load subscription options. Please try again later.",
+        );
+      } else {
+        console.log("IAP not available - running in demo mode");
+        setCurrentTier("free");
+      }
     } finally {
       setLoading(false);
     }
@@ -358,6 +393,29 @@ export default function PricingScreen() {
   const processPurchase = async (tierId: string, duration: string) => {
     try {
       setPurchaseLoading(true);
+
+      // Check if we're in demo mode (Expo Go or simulator)
+      const isExpoGo = Constants.appOwnership === "expo";
+      const isSimulator = Device.isDevice === false;
+
+      if (isExpoGo || isSimulator) {
+        // Demo mode - just show success message
+        Alert.alert(
+          "Demo Mode",
+          `In a production build, this would purchase the ${tierId} plan (${duration}). IAP is not available in Expo Go or simulators.`,
+          [
+            {
+              text: "OK",
+              onPress: () => {
+                // Optionally update the UI to show the selected tier
+                setCurrentTier(tierId);
+              },
+            },
+          ],
+        );
+        setPurchaseLoading(false);
+        return;
+      }
 
       // Get the product ID for the selected tier and duration
       const tier = SUBSCRIPTION_TIERS[tierId.toUpperCase()];
@@ -431,9 +489,10 @@ export default function PricingScreen() {
       } else {
         throw new Error("Receipt validation failed");
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error("Purchase error:", error);
-      if (error.code === "E_USER_CANCELLED") {
+      const errorObj = error as any;
+      if (errorObj.code === "E_USER_CANCELLED") {
         // User cancelled, no need to show error
       } else {
         Alert.alert(
@@ -473,6 +532,20 @@ export default function PricingScreen() {
   const restorePurchases = async () => {
     try {
       setPurchaseLoading(true);
+
+      // Check if we're in demo mode (Expo Go or simulator)
+      const isExpoGo = Constants.appOwnership === "expo";
+      const isSimulator = Device.isDevice === false;
+
+      if (isExpoGo || isSimulator) {
+        // Demo mode - just show info message
+        Alert.alert(
+          "Demo Mode",
+          "In a production build, this would restore your previous purchases. IAP is not available in Expo Go or simulators.",
+        );
+        setPurchaseLoading(false);
+        return;
+      }
       const purchases = await RNIap.getAvailablePurchases();
 
       if (purchases && purchases.length > 0) {
@@ -498,6 +571,25 @@ export default function PricingScreen() {
   const handlePurchaseAddon = async (addonId: string) => {
     try {
       setPurchaseLoading(true);
+
+      // Check if we're in demo mode (Expo Go or simulator)
+      const isExpoGo = Constants.appOwnership === "expo";
+      const isSimulator = Device.isDevice === false;
+
+      if (isExpoGo || isSimulator) {
+        // Find the addon for display purposes
+        const boost = BOOSTS.find((b) => b.id === addonId);
+        const datePack = DATE_EVENT_PACKS.find((d) => d.id === addonId);
+        const addon = boost || datePack;
+
+        // Demo mode - just show info message
+        Alert.alert(
+          "Demo Mode",
+          `In a production build, this would purchase ${addon?.name || "this addon"}. IAP is not available in Expo Go or simulators.`,
+        );
+        setPurchaseLoading(false);
+        return;
+      }
 
       // Find the addon product
       const boost = BOOSTS.find((b) => b.id === addonId);
@@ -532,9 +624,10 @@ export default function PricingScreen() {
           `Your ${addon.name} has been added to your account!`,
         );
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error("Addon purchase error:", error);
-      if (error.code !== "E_USER_CANCELLED") {
+      const errorObj = error as any;
+      if (errorObj.code !== "E_USER_CANCELLED") {
         Alert.alert(
           "Purchase Failed",
           error.message || "Something went wrong. Please try again.",

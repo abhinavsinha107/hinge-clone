@@ -1,4 +1,8 @@
-import { supabase, resetSupabaseAuthCache, reinitSupabaseClient } from "@/lib/supabase";
+import {
+  supabase,
+  resetSupabaseAuthCache,
+  reinitSupabaseClient,
+} from "@/lib/supabase";
 import { useConnection } from "@sendbird/uikit-react-native";
 import NetInfo from "@react-native-community/netinfo";
 import { Session } from "@supabase/supabase-js";
@@ -10,7 +14,10 @@ import {
   useState,
 } from "react";
 import { parseSupabaseError, logSupabaseError } from "@/utils/supabase-errors";
-import { testSupabaseConnection, testSupabaseAuth } from "@/utils/test-supabase-connection";
+import {
+  testSupabaseConnection,
+  testSupabaseAuth,
+} from "@/utils/test-supabase-connection";
 
 type AuthContextType = {
   session: Session | null;
@@ -40,66 +47,125 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
 
     const initializeAuth = async (retryCount = 0) => {
       if (!isMounted) return;
-      
+
       try {
         setError(null);
-        console.log('Initializing auth session...');
-        
+        console.log("Initializing auth session...");
+
         // Optional connectivity hint (non-blocking)
-        if (retryCount === 0) {
+        // TEMPORARY: Set to true to bypass connection test if having issues
+        const BYPASS_CONNECTION_TEST = true;
+
+        if (retryCount === 0 && !BYPASS_CONNECTION_TEST) {
           try {
-            console.log('🔍 Testing Supabase Connection (non-blocking)...');
-            testSupabaseConnection().then((ok) => {
-              if (!ok) {
-                console.log('⚠️ Connection test failed; proceeding to initialize auth and will retry on connectivity changes.');
-              }
-            }).catch(() => {});
+            console.log("🔍 Testing Supabase Connection (non-blocking)...");
+            testSupabaseConnection()
+              .then((ok) => {
+                if (!ok) {
+                  console.log(
+                    "⚠️ Connection test failed; proceeding to initialize auth and will retry on connectivity changes.",
+                  );
+                }
+              })
+              .catch(() => {});
           } catch {}
+        } else if (BYPASS_CONNECTION_TEST) {
+          console.log(
+            "⚠️ Connection test bypassed - proceeding directly to auth initialization",
+          );
         }
-        
+
         // If we appear offline, back off briefly but do not block indefinitely
         try {
           const state = await NetInfo.fetch();
           if (!state.isConnected || state.isInternetReachable === false) {
-            console.log('🌐 Offline or no internet reachability detected. Retrying shortly...');
+            console.log(
+              "🌐 Offline or no internet reachability detected. Retrying shortly...",
+            );
             await new Promise((res) => setTimeout(res, 1500));
           }
         } catch {}
-        
-        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-        
+
+        // Check if we're in local development mode
+        const isLocalDev =
+          process.env.EXPO_PUBLIC_SUPABASE_URL?.includes("localhost") ||
+          process.env.EXPO_PUBLIC_SUPABASE_URL?.includes("127.0.0.1") ||
+          process.env.EXPO_PUBLIC_SUPABASE_URL?.includes("192.168.");
+
+        let session = null;
+        let sessionError = null;
+
+        try {
+          const result = await supabase.auth.getSession();
+          session = result.data?.session;
+          sessionError = result.error;
+        } catch (error) {
+          // Handle network errors in local development
+          const errorMessage = (error as any)?.message;
+          if (isLocalDev && errorMessage?.includes("Network request failed")) {
+            console.log(
+              "[Auth] Local dev mode - skipping auth initialization due to network issue",
+            );
+            setSession(null);
+            setIsLoading(false);
+            setInitialized(true);
+            return;
+          }
+          sessionError = error;
+        }
+
         if (!isMounted) return;
-        
+
         if (sessionError) {
-          logSupabaseError('Auth Session Initialization', sessionError);
-          
+          // Don't log errors for local dev network issues
+          if (
+            !isLocalDev ||
+            !sessionError.message?.includes("Network request failed")
+          ) {
+            logSupabaseError("Auth Session Initialization", sessionError);
+          }
+
           const errorInfo = parseSupabaseError(sessionError);
           setError(errorInfo.message);
           setShouldRedirectToSignIn(errorInfo.shouldRedirect);
         } else {
-          console.log('Auth session initialized successfully:', session ? 'User logged in' : 'No active session');
+          console.log(
+            "Auth session initialized successfully:",
+            session ? "User logged in" : "No active session",
+          );
           setSession(session);
           setShouldRedirectToSignIn(false);
         }
-      } catch (networkError: any) {
+      } catch (networkError) {
         if (!isMounted) return;
-        
-        console.log(`Network error (attempt ${retryCount + 1}):`, networkError.message);
-        
+
+        const error = networkError as any;
+        console.log(
+          `Network error (attempt ${retryCount + 1}):`,
+          error.message,
+        );
+
         // Retry logic for network errors
         if (retryCount < 3) {
-          console.log(`🔄 Retrying connection in ${(retryCount + 1) * 2} seconds...`);
-          retryTimeout = setTimeout(() => {
-            if (isMounted) {
-              initializeAuth(retryCount + 1);
-            }
-          }, (retryCount + 1) * 2000);
+          console.log(
+            `🔄 Retrying connection in ${(retryCount + 1) * 2} seconds...`,
+          );
+          retryTimeout = setTimeout(
+            () => {
+              if (isMounted) {
+                initializeAuth(retryCount + 1);
+              }
+            },
+            (retryCount + 1) * 2000,
+          );
           return;
         }
 
         // Last resort: clear any stale auth cache and rebuild client, then try once more
         try {
-          console.log('🧹 Clearing Supabase auth cache and re-initializing client...');
+          console.log(
+            "🧹 Clearing Supabase auth cache and re-initializing client...",
+          );
           await resetSupabaseAuthCache();
           reinitSupabaseClient();
           retryTimeout = setTimeout(() => {
@@ -108,11 +174,14 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
             }
           }, 1000);
         } catch (e) {
-          console.log('⚠️ Failed to reset Supabase client:', (e as any)?.message);
+          console.log(
+            "⚠️ Failed to reset Supabase client:",
+            (e as any)?.message,
+          );
         }
-        
-        logSupabaseError('Auth Network Error', networkError);
-        const errorInfo = parseSupabaseError(networkError);
+
+        logSupabaseError("Auth Network Error", networkError);
+        const errorInfo = parseSupabaseError(error);
         setError(errorInfo.message);
         setShouldRedirectToSignIn(errorInfo.shouldRedirect || true);
       } finally {
@@ -124,9 +193,11 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
 
     initializeAuth();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!isMounted) return;
-      
+
       try {
         if (!session) {
           disconnect();
@@ -134,10 +205,10 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
         setSession(session);
         setError(null); // Clear any previous errors on successful auth state change
         setShouldRedirectToSignIn(false);
-      } catch (error: any) {
-        logSupabaseError('Auth State Change', error);
-        
-        const errorInfo = parseSupabaseError(error);
+      } catch (error) {
+        logSupabaseError("Auth State Change", error);
+
+        const errorInfo = parseSupabaseError(error as any);
         setError(errorInfo.message);
         setShouldRedirectToSignIn(errorInfo.shouldRedirect || true);
       }
@@ -147,7 +218,7 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
     netinfoUnsubscribe = NetInfo.addEventListener((state) => {
       if (!isMounted) return;
       if (state.isConnected && state.isInternetReachable !== false) {
-        console.log('🌐 Network reachable. Re-initializing auth...');
+        console.log("🌐 Network reachable. Re-initializing auth...");
         initializeAuth(0);
       }
     });
@@ -163,7 +234,9 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
   }, [disconnect]);
 
   return (
-    <AuthContext.Provider value={{ session, isLoading, error, shouldRedirectToSignIn }}>
+    <AuthContext.Provider
+      value={{ session, isLoading, error, shouldRedirectToSignIn }}
+    >
       {children}
     </AuthContext.Provider>
   );

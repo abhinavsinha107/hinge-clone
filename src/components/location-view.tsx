@@ -78,8 +78,9 @@ export const LocationView: FC<Props> = ({ location, onLocationChange }) => {
         longitude: region.longitude,
         neighborhood: neighborhood,
       });
-    } catch (error: any) {
-      switch (error.code) {
+    } catch (error) {
+      const errorObj = error as any;
+      switch (errorObj.code) {
         case "E_RATE_EXCEEDED":
           Alert.alert("Error", "Too many requests. Please try again later;");
           break;
@@ -117,7 +118,7 @@ export const LocationView: FC<Props> = ({ location, onLocationChange }) => {
               openSettings();
             },
           },
-        ]
+        ],
       );
       return;
     }

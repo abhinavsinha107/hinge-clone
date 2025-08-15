@@ -8,11 +8,11 @@ const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!;
 
 // Validate environment variables
 if (!supabaseUrl) {
-  throw new Error('Missing EXPO_PUBLIC_SUPABASE_URL environment variable');
+  throw new Error("Missing EXPO_PUBLIC_SUPABASE_URL environment variable");
 }
 
 if (!supabaseAnonKey) {
-  throw new Error('Missing EXPO_PUBLIC_SUPABASE_ANON_KEY environment variable');
+  throw new Error("Missing EXPO_PUBLIC_SUPABASE_ANON_KEY environment variable");
 }
 
 // if (!supabaseUrl.startsWith('https://')) {
@@ -33,11 +33,11 @@ export function reinitSupabaseClient() {
       global: {
         fetch: retryingFetch as any,
         headers: {
-          'X-Client-Info': 'hinge-clone-mobile',
+          "X-Client-Info": "hinge-clone-mobile",
         },
       },
       db: {
-        schema: 'public',
+        schema: "public",
       },
       realtime: {
         params: {
@@ -45,14 +45,17 @@ export function reinitSupabaseClient() {
         },
       },
     });
-    console.log('[Supabase] Client re-initialized');
+    console.log("[Supabase] Client re-initialized");
   } catch (e: any) {
-    console.log('[Supabase] Failed to re-initialize client:', e?.message);
+    console.log("[Supabase] Failed to re-initialize client:", e?.message);
   }
 }
 
 // A resilient fetch wrapper to mitigate transient network failures after hot reloads
-async function retryingFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+async function retryingFetch(
+  input: RequestInfo | URL,
+  init?: RequestInit,
+): Promise<Response> {
   const maxAttempts = 3;
   let lastErr: any;
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
@@ -62,7 +65,10 @@ async function retryingFetch(input: RequestInfo | URL, init?: RequestInit): Prom
     } catch (e: any) {
       lastErr = e;
       // Only retry on network-type errors
-      if (e?.name === 'AbortError' || e?.message?.includes('Network request failed')) {
+      if (
+        e?.name === "AbortError" ||
+        e?.message?.includes("Network request failed")
+      ) {
         const delay = Math.min(500 * (attempt + 1), 1500);
         await new Promise((r) => setTimeout(r, delay));
         continue;
@@ -83,11 +89,11 @@ export let supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
   global: {
     fetch: retryingFetch as any,
     headers: {
-      'X-Client-Info': 'hinge-clone-mobile',
+      "X-Client-Info": "hinge-clone-mobile",
     },
   },
   db: {
-    schema: 'public',
+    schema: "public",
   },
   realtime: {
     params: {
@@ -101,7 +107,10 @@ export async function resetSupabaseAuthCache() {
   try {
     const keys = await AsyncStorage.getAllKeys();
     const supabaseKeys = keys.filter(
-      (k) => k.startsWith("sb-") || k.includes("supabase") || k.includes("expo-secure-store")
+      (k) =>
+        k.startsWith("sb-") ||
+        k.includes("supabase") ||
+        k.includes("expo-secure-store"),
     );
     if (supabaseKeys.length) {
       console.log("[Supabase] Clearing auth cache keys:", supabaseKeys);
