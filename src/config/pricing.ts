@@ -7,29 +7,23 @@ export interface PricingTier {
   description: string;
   features: string[];
   limitations?: {
-    dailyLikes?: number;
-    dailyDislikes?: number;
+    dailySwipes?: number;
     dailyDatePublish?: number;
     dailyDateJoin?: number;
-    monthlyDatePublish?: number;
-    monthlyDateJoin?: number;
   };
   pricing: {
     monthly?: number;
-    threeMonths?: number;
     sixMonths?: number;
     yearly?: number;
   };
   productIds: {
     ios: {
       monthly?: string;
-      threeMonths?: string;
       sixMonths?: string;
       yearly?: string;
     };
     android: {
       monthly?: string;
-      threeMonths?: string;
       sixMonths?: string;
       yearly?: string;
     };
@@ -45,16 +39,16 @@ export interface Feature {
 
 // Feature definitions
 export const FEATURES: Record<string, Feature> = {
-  LIMITED_LIKES: {
-    id: "limited_likes",
-    name: "Daily Likes",
-    description: "Limited number of likes per day",
+  LIMITED_SWIPES: {
+    id: "limited_swipes",
+    name: "Daily Swipes",
+    description: "Limited number of swipes per day",
     availableInTiers: ["free"],
   },
-  UNLIMITED_LIKES: {
-    id: "unlimited_likes",
-    name: "Unlimited Likes",
-    description: "Like as many profiles as you want",
+  UNLIMITED_SWIPES: {
+    id: "unlimited_swipes",
+    name: "Unlimited Swipes",
+    description: "Swipe on as many profiles as you want",
     availableInTiers: ["plus", "gold", "premium"],
   },
   SEE_WHO_LIKED: {
@@ -198,18 +192,16 @@ export const SUBSCRIPTION_TIERS: Record<string, PricingTier> = {
     name: "LoverSpot Free",
     description: "Get started with basic features",
     features: [
-      "10 likes per day",
-      "50 dislikes per day",
-      "Create 2 date events per month",
-      "Join 3 date events per month",
+      "60 swipes per day",
+      "Create 2 date events per day",
+      "Join 3 date events per day",
       "Basic matching",
       "Standard chat features",
     ],
     limitations: {
-      dailyLikes: 10,
-      dailyDislikes: 50,
-      monthlyDatePublish: 2,
-      monthlyDateJoin: 3,
+      dailySwipes: 60,
+      dailyDatePublish: 2,
+      dailyDateJoin: 3,
     },
     pricing: {}, // Free tier has no pricing
     productIds: {
@@ -222,8 +214,7 @@ export const SUBSCRIPTION_TIERS: Record<string, PricingTier> = {
     name: "LoverSpot Plus",
     description: "Enhanced dating experience with unlimited likes",
     features: [
-      "Unlimited likes",
-      "Unlimited dislikes",
+      "Unlimited swipes",
       "Create up to 3 date events per day",
       "Join up to 10 date events per day",
       "Rewind last swipe",
@@ -238,20 +229,17 @@ export const SUBSCRIPTION_TIERS: Record<string, PricingTier> = {
     },
     pricing: {
       monthly: 13.49,
-      threeMonths: 26.97, // $8.99/month
       sixMonths: 40.5, // $6.75/month
       yearly: 54.0, // $4.50/month
     },
     productIds: {
       ios: {
         monthly: "loverspot_plus_1month",
-        threeMonths: "loverspot_plus_3months",
         sixMonths: "loverspot_plus_6months",
         yearly: "loverspot_plus_12months",
       },
       android: {
         monthly: "loverspot_plus_1month",
-        threeMonths: "loverspot_plus_3months",
         sixMonths: "loverspot_plus_6months",
         yearly: "loverspot_plus_12months",
       },
@@ -279,20 +267,17 @@ export const SUBSCRIPTION_TIERS: Record<string, PricingTier> = {
     },
     pricing: {
       monthly: 22.49,
-      threeMonths: 44.97, // $14.99/month
       sixMonths: 67.5, // $11.25/month
       yearly: 90.0, // $7.50/month
     },
     productIds: {
       ios: {
         monthly: "loverspot_gold_1month",
-        threeMonths: "loverspot_gold_3months",
         sixMonths: "loverspot_gold_6months",
         yearly: "loverspot_gold_12months",
       },
       android: {
         monthly: "loverspot_gold_1month",
-        threeMonths: "loverspot_gold_3months",
         sixMonths: "loverspot_gold_6months",
         yearly: "loverspot_gold_12months",
       },
@@ -321,20 +306,17 @@ export const SUBSCRIPTION_TIERS: Record<string, PricingTier> = {
     },
     pricing: {
       monthly: 26.99,
-      threeMonths: 53.97, // $17.99/month
       sixMonths: 81.0, // $13.50/month
       yearly: 108.0, // $9.00/month
     },
     productIds: {
       ios: {
         monthly: "loverspot_premium_1month",
-        threeMonths: "loverspot_premium_3months",
         sixMonths: "loverspot_premium_6months",
         yearly: "loverspot_premium_12months",
       },
       android: {
         monthly: "loverspot_premium_1month",
-        threeMonths: "loverspot_premium_3months",
         sixMonths: "loverspot_premium_6months",
         yearly: "loverspot_premium_12months",
       },
@@ -441,8 +423,6 @@ export const getPricePerMonth = (tier: string, duration: string): number => {
   switch (duration) {
     case "monthly":
       return subscription.pricing.monthly || 0;
-    case "threeMonths":
-      return (subscription.pricing.threeMonths || 0) / 3;
     case "sixMonths":
       return (subscription.pricing.sixMonths || 0) / 6;
     case "yearly":

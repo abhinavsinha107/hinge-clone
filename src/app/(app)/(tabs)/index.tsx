@@ -8,7 +8,7 @@ import { Empty } from "@/components/empty";
 import { Fab } from "@/components/fab";
 import { Loader } from "@/components/loader";
 import { ProfileView } from "@/components/profile-view";
-import UsageIndicator from "@/components/UsageIndicator";
+import TopBar from "@/components/TopBar";
 import { useRefreshOnFocus } from "@/hooks/refetch";
 import { useSubscription } from "@/hooks/useSubscription";
 import { transformPublicProfile } from "@/utils/profile";
@@ -28,14 +28,9 @@ export default function Page() {
   const { mutate: like, isPending: likePending } = useLikeProfile();
   const queryClient = useQueryClient();
 
-  // Use subscription hook for like/dislike limits
-  const {
-    performLike,
-    performDislike,
-    remainingLikes,
-    remainingDislikes,
-    showUpgradePrompt,
-  } = useSubscription();
+  // Use subscription hook for swipe limits
+  const { performSwipe, remainingSwipes, showUpgradePrompt } =
+    useSubscription();
 
   const hasProfiles = data && data.length > 0;
 
@@ -45,8 +40,8 @@ export default function Page() {
 
   const handleSkip = async () => {
     if (profile) {
-      // Check dislike limit first
-      const canProceed = await performDislike();
+      // Check swipe limit first
+      const canProceed = await performSwipe();
       if (!canProceed) {
         return; // Limit reached, upgrade prompt shown
       }
@@ -84,8 +79,8 @@ export default function Page() {
 
   const handleLike = async (id: string, type: "answer" | "photo") => {
     if (profile) {
-      // Check like limit first
-      const canProceed = await performLike();
+      // Check swipe limit first
+      const canProceed = await performSwipe();
       if (!canProceed) {
         return; // Limit reached, upgrade prompt shown
       }
@@ -148,13 +143,14 @@ export default function Page() {
 
   return (
     <View className="flex-1 bg-white">
-      <ScrollView className="flex-1">
-        <View className="px-5">
+      <TopBar
+        rightElement={
           <Link href={"/preferences"} suppressHighlighting>
             <Ionicons name="options-outline" className="text-3xl" />
           </Link>
-        </View>
-        <UsageIndicator />
+        }
+      />
+      <ScrollView className="flex-1">
         <View className="px-5">
           {profile && <ProfileView profile={profile} onLike={handleLike} />}
         </View>

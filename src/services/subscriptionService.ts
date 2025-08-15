@@ -1,43 +1,42 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { supabase } from '@/lib/supabase';
-import { SUBSCRIPTION_TIERS, FEATURES, checkFeatureAccess, getTierLimitations } from '@/config/pricing';
-import { Platform } from 'react-native';
-import * as InAppPurchases from 'react-native-iap';
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { supabase } from "@/lib/supabase";
+import {
+  SUBSCRIPTION_TIERS,
+  FEATURES,
+  checkFeatureAccess,
+  getTierLimitations,
+} from "@/config/pricing";
+import { Platform } from "react-native";
+import * as InAppPurchases from "react-native-iap";
 
 // Storage keys
-const SUBSCRIPTION_KEY = '@subscription_status';
-const USAGE_KEY = '@usage_tracking';
-const LAST_RESET_KEY = '@last_reset_date';
+const SUBSCRIPTION_KEY = "@subscription_status";
+const USAGE_KEY = "@usage_tracking";
+const LAST_RESET_KEY = "@last_reset_date";
 
-export type SubscriptionTier = 'free' | 'plus' | 'gold' | 'premium';
+export type SubscriptionTier = "free" | "plus" | "gold" | "premium";
 
 export interface SubscriptionStatus {
   tier: SubscriptionTier;
   expiresAt?: Date;
   isActive: boolean;
-  platform?: 'ios' | 'android' | 'web';
+  platform?: "ios" | "android" | "web";
   productId?: string;
   originalPurchaseDate?: Date;
 }
 
 export interface UsageTracking {
-  dailyLikes: number;
-  dailyDislikes: number;
+  dailySwipes: number;
   dailyDatePublish: number;
   dailyDateJoin: number;
-  monthlyDatePublish: number;
-  monthlyDateJoin: number;
   lastResetDaily: string;
-  lastResetMonthly: string;
 }
 
 export interface FeatureAccess {
-  canLike: boolean;
-  canDislike: boolean;
+  canSwipe: boolean;
   canPublishDate: boolean;
   canJoinDate: boolean;
-  remainingLikes: number;
-  remainingDislikes: number;
+  remainingSwipes: number;
   remainingDatePublish: number;
   remainingDateJoin: number;
 }
@@ -71,9 +70,9 @@ class SubscriptionService {
       // Then sync with backend
       if (this.userId) {
         const { data, error } = await supabase
-          .from('subscriptions')
-          .select('*')
-          .eq('user_id', this.userId)
+          .from("subscriptions")
+          .select("*")
+          .eq("user_id", this.userId)
           .single();
 
         if (data && !error) {
@@ -83,26 +82,31 @@ class SubscriptionService {
             isActive: data.is_active,
             platform: data.platform,
             productId: data.product_id,
-            originalPurchaseDate: data.original_purchase_date ? new Date(data.original_purchase_date) : undefined,
+            originalPurchaseDate: data.original_purchase_date
+              ? new Date(data.original_purchase_date)
+              : undefined,
           };
 
           // Save to local storage
-          await AsyncStorage.setItem(SUBSCRIPTION_KEY, JSON.stringify(this.currentSubscription));
+          await AsyncStorage.setItem(
+            SUBSCRIPTION_KEY,
+            JSON.stringify(this.currentSubscription),
+          );
         }
       }
 
       // Default to free tier if no subscription found
       if (!this.currentSubscription) {
         this.currentSubscription = {
-          tier: 'free',
+          tier: "free",
           isActive: true,
         };
       }
     } catch (error) {
-      console.error('Error loading subscription status:', error);
+      console.error("Error loading subscription status:", error);
       // Default to free tier on error
       this.currentSubscription = {
-        tier: 'free',
+        tier: "free",
         isActive: true,
       };
     }
@@ -121,7 +125,7 @@ class SubscriptionService {
         this.usageTracking = this.getEmptyUsageTracking();
       }
     } catch (error) {
-      console.error('Error loading usage tracking:', error);
+      console.error("Error loading usage tracking:", error);
       this.usageTracking = this.getEmptyUsageTracking();
     }
   }
@@ -130,18 +134,14 @@ class SubscriptionService {
    * Get empty usage tracking object
    */
   private getEmptyUsageTracking(): UsageTracking {
-    const today = new Date().toISOString().split('T')[0];
+    const today = new Date().toISOString().split("T")[0];
     const thisMonth = new Date().toISOString().slice(0, 7);
 
     return {
-      dailyLikes: 0,
-      dailyDislikes: 0,
+      dailySwipes: 0,
       dailyDatePublish: 0,
       dailyDateJoin: 0,
-      monthlyDatePublish: 0,
-      monthlyDateJoin: 0,
       lastResetDaily: today,
-      lastResetMonthly: thisMonth,
     };
   }
 
@@ -151,14 +151,13 @@ class SubscriptionService {
   private async checkAndResetLimits() {
     if (!this.usageTracking) return;
 
-    const today = new Date().toISOString().split('T')[0];
+    const today = new Date().toISOString().split("T")[0];
     const thisMonth = new Date().toISOString().slice(0, 7);
     let updated = false;
 
     // Reset daily limits
     if (this.usageTracking.lastResetDaily !== today) {
-      this.usageTracking.dailyLikes = 0;
-      this.usageTracking.dailyDislikes = 0;
+      this.usageTracking.dailySwipes = 0;
       this.usageTracking.dailyDatePublish = 0;
       this.usageTracking.dailyDateJoin = 0;
       this.usageTracking.lastResetDaily = today;
@@ -166,12 +165,6 @@ class SubscriptionService {
     }
 
     // Reset monthly limits
-    if (this.usageTracking.lastResetMonthly !== thisMonth) {
-      this.usageTracking.monthlyDatePublish = 0;
-      this.usageTracking.monthlyDateJoin = 0;
-      this.usageTracking.lastResetMonthly = thisMonth;
-      updated = true;
-    }
 
     if (updated) {
       await this.saveUsageTracking();
@@ -189,21 +182,16 @@ class SubscriptionService {
 
       // Also sync with backend for important metrics
       if (this.userId) {
-        await supabase
-          .from('usage_tracking')
-          .upsert({
-            user_id: this.userId,
-            daily_likes: this.usageTracking.dailyLikes,
-            daily_dislikes: this.usageTracking.dailyDislikes,
-            daily_date_publish: this.usageTracking.dailyDatePublish,
-            daily_date_join: this.usageTracking.dailyDateJoin,
-            monthly_date_publish: this.usageTracking.monthlyDatePublish,
-            monthly_date_join: this.usageTracking.monthlyDateJoin,
-            updated_at: new Date().toISOString(),
-          });
+        await supabase.from("usage_tracking").upsert({
+          user_id: this.userId,
+          daily_swipes: this.usageTracking.dailySwipes,
+          daily_date_publish: this.usageTracking.dailyDatePublish,
+          daily_date_join: this.usageTracking.dailyDateJoin,
+          updated_at: new Date().toISOString(),
+        });
       }
     } catch (error) {
-      console.error('Error saving usage tracking:', error);
+      console.error("Error saving usage tracking:", error);
     }
   }
 
@@ -211,7 +199,7 @@ class SubscriptionService {
    * Get current subscription tier
    */
   getCurrentTier(): SubscriptionTier {
-    return this.currentSubscription?.tier || 'free';
+    return this.currentSubscription?.tier || "free";
   }
 
   /**
@@ -241,57 +229,58 @@ class SubscriptionService {
     const limitations = this.getTierLimitations();
     const usage = this.usageTracking!;
 
-    if (tier === 'free') {
+    if (tier === "free") {
       // Free tier uses monthly limits for dates
       return {
-        canLike: usage.dailyLikes < (limitations?.dailyLikes || 10),
-        canDislike: usage.dailyDislikes < (limitations?.dailyDislikes || 50),
-        canPublishDate: usage.monthlyDatePublish < (limitations?.monthlyDatePublish || 2),
-        canJoinDate: usage.monthlyDateJoin < (limitations?.monthlyDateJoin || 3),
-        remainingLikes: Math.max(0, (limitations?.dailyLikes || 10) - usage.dailyLikes),
-        remainingDislikes: Math.max(0, (limitations?.dailyDislikes || 50) - usage.dailyDislikes),
-        remainingDatePublish: Math.max(0, (limitations?.monthlyDatePublish || 2) - usage.monthlyDatePublish),
-        remainingDateJoin: Math.max(0, (limitations?.monthlyDateJoin || 3) - usage.monthlyDateJoin),
+        canSwipe: usage.dailySwipes < (limitations?.dailySwipes || 60),
+        canPublishDate:
+          usage.dailyDatePublish < (limitations?.dailyDatePublish || 2),
+        canJoinDate: usage.dailyDateJoin < (limitations?.dailyDateJoin || 3),
+        remainingSwipes: Math.max(
+          0,
+          (limitations?.dailySwipes || 60) - usage.dailySwipes,
+        ),
+        remainingDatePublish: Math.max(
+          0,
+          (limitations?.dailyDatePublish || 2) - usage.dailyDatePublish,
+        ),
+        remainingDateJoin: Math.max(
+          0,
+          (limitations?.dailyDateJoin || 3) - usage.dailyDateJoin,
+        ),
       };
     } else {
-      // Paid tiers have daily limits for dates and unlimited likes/dislikes (except Plus has daily date limits)
+      // Paid tiers have daily limits for dates and unlimited swipes
       return {
-        canLike: true, // Unlimited for paid tiers
-        canDislike: true, // Unlimited for paid tiers
-        canPublishDate: usage.dailyDatePublish < (limitations?.dailyDatePublish || 0),
+        canSwipe: true, // Unlimited for paid tiers
+        canPublishDate:
+          usage.dailyDatePublish < (limitations?.dailyDatePublish || 0),
         canJoinDate: usage.dailyDateJoin < (limitations?.dailyDateJoin || 0),
-        remainingLikes: Infinity,
-        remainingDislikes: Infinity,
-        remainingDatePublish: Math.max(0, (limitations?.dailyDatePublish || 0) - usage.dailyDatePublish),
-        remainingDateJoin: Math.max(0, (limitations?.dailyDateJoin || 0) - usage.dailyDateJoin),
+        remainingSwipes: Infinity,
+        remainingDatePublish: Math.max(
+          0,
+          (limitations?.dailyDatePublish || 0) - usage.dailyDatePublish,
+        ),
+        remainingDateJoin: Math.max(
+          0,
+          (limitations?.dailyDateJoin || 0) - usage.dailyDateJoin,
+        ),
       };
     }
   }
 
   /**
-   * Track a like action
+   * Track a swipe action (like or dislike)
    */
-  async trackLike(): Promise<boolean> {
+  async trackSwipe(): Promise<boolean> {
+    await this.checkAndResetLimits();
     const access = await this.getFeatureAccess();
-    if (!access.canLike) {
+
+    if (!access.canSwipe) {
       return false;
     }
 
-    this.usageTracking!.dailyLikes++;
-    await this.saveUsageTracking();
-    return true;
-  }
-
-  /**
-   * Track a dislike action
-   */
-  async trackDislike(): Promise<boolean> {
-    const access = await this.getFeatureAccess();
-    if (!access.canDislike) {
-      return false;
-    }
-
-    this.usageTracking!.dailyDislikes++;
+    this.usageTracking!.dailySwipes++;
     await this.saveUsageTracking();
     return true;
   }
@@ -306,8 +295,8 @@ class SubscriptionService {
     }
 
     const tier = this.getCurrentTier();
-    if (tier === 'free') {
-      this.usageTracking!.monthlyDatePublish++;
+    if (tier === "free") {
+      this.usageTracking!.dailyDatePublish++;
     } else {
       this.usageTracking!.dailyDatePublish++;
     }
@@ -326,8 +315,8 @@ class SubscriptionService {
     }
 
     const tier = this.getCurrentTier();
-    if (tier === 'free') {
-      this.usageTracking!.monthlyDateJoin++;
+    if (tier === "free") {
+      this.usageTracking!.dailyDateJoin++;
     } else {
       this.usageTracking!.dailyDateJoin++;
     }
@@ -342,8 +331,8 @@ class SubscriptionService {
   async updateSubscription(
     tier: SubscriptionTier,
     productId: string,
-    platform: 'ios' | 'android' | 'web',
-    expiresAt?: Date
+    platform: "ios" | "android" | "web",
+    expiresAt?: Date,
   ) {
     this.currentSubscription = {
       tier,
@@ -355,22 +344,23 @@ class SubscriptionService {
     };
 
     // Save locally
-    await AsyncStorage.setItem(SUBSCRIPTION_KEY, JSON.stringify(this.currentSubscription));
+    await AsyncStorage.setItem(
+      SUBSCRIPTION_KEY,
+      JSON.stringify(this.currentSubscription),
+    );
 
     // Save to backend
     if (this.userId) {
-      await supabase
-        .from('subscriptions')
-        .upsert({
-          user_id: this.userId,
-          tier,
-          product_id: productId,
-          platform,
-          expires_at: expiresAt?.toISOString(),
-          is_active: true,
-          original_purchase_date: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        });
+      await supabase.from("subscriptions").upsert({
+        user_id: this.userId,
+        tier,
+        product_id: productId,
+        platform,
+        expires_at: expiresAt?.toISOString(),
+        is_active: true,
+        original_purchase_date: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      });
     }
 
     // Reset usage tracking for upgrade
@@ -389,7 +379,7 @@ class SubscriptionService {
    * Check if subscription is expired
    */
   isSubscriptionExpired(): boolean {
-    if (!this.currentSubscription || this.currentSubscription.tier === 'free') {
+    if (!this.currentSubscription || this.currentSubscription.tier === "free") {
       return false;
     }
 
@@ -406,7 +396,7 @@ class SubscriptionService {
   async handleExpiration() {
     if (this.isSubscriptionExpired()) {
       // Downgrade to free tier
-      await this.updateSubscription('free', '', Platform.OS as any);
+      await this.updateSubscription("free", "", Platform.OS as any);
     }
   }
 
@@ -420,8 +410,8 @@ class SubscriptionService {
 
     return {
       tier,
-      tierName: tierConfig?.name || 'Free',
-      description: tierConfig?.description || '',
+      tierName: tierConfig?.name || "Free",
+      description: tierConfig?.description || "",
       features: tierConfig?.features || [],
       limitations: this.getTierLimitations(),
       currentUsage: this.usageTracking,
@@ -434,7 +424,11 @@ class SubscriptionService {
    * Clear all subscription data (for logout)
    */
   async clearSubscriptionData() {
-    await AsyncStorage.multiRemove([SUBSCRIPTION_KEY, USAGE_KEY, LAST_RESET_KEY]);
+    await AsyncStorage.multiRemove([
+      SUBSCRIPTION_KEY,
+      USAGE_KEY,
+      LAST_RESET_KEY,
+    ]);
     this.currentSubscription = null;
     this.usageTracking = null;
     this.userId = null;

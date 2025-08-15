@@ -15,7 +15,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useI18n } from "@/hooks/useI18n";
 import { useSubscription } from "@/hooks/useSubscription";
-import UsageIndicator from "@/components/UsageIndicator";
+import TopBar from "@/components/TopBar";
 
 type TabType = "available" | "matches" | "mydates";
 
@@ -505,15 +505,11 @@ export default function DatesScreen() {
   return (
     <SafeAreaView className="flex-1 bg-white">
       {/* Header */}
-      <View className="px-6 pt-4 pb-6">
-        <Text className="text-black text-2xl font-bold mb-2">Dates</Text>
-        <Text className="text-neutral-600">
-          Connect through shared experiences
-        </Text>
-      </View>
-
-      {/* Usage Indicator */}
-      <UsageIndicator />
+      <TopBar
+        title="Dates"
+        subtitle="Connect through shared experiences"
+        showUpgrade={true}
+      />
 
       {/* Tab Navigation */}
       <View className="flex-row justify-center px-6 mb-6">
