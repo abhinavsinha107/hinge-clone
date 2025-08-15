@@ -4,8 +4,11 @@ import { Pressable, StatusBar, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import colors from "tailwindcss/colors";
 import Logo from "~/assets/images/hinge-logo.svg";
+import { useI18n } from "@/hooks/useI18n";
 
 export default function Page() {
+  const { t } = useI18n();
+
   return (
     <View className="flex-1">
       <Stack.Screen
@@ -20,13 +23,13 @@ export default function Page() {
             <Logo fill={colors.white} width={150} height={57} />
             <View className="h-4" />
             <Text className="text-white text-xl font-poppins-semibold">
-              Designed to be deleted
+              {t("auth.signIn.title")}
             </Text>
           </View>
           <Link href={"/phone"} asChild>
             <Pressable className="bg-fuchsia-900 h-16 items-center justify-center rounded-full">
               <Text className="text-white text-lg font-poppins-semibold">
-                Sign in with Phone Number
+                {t("auth.signIn.phoneButton")}
               </Text>
             </Pressable>
           </Link>

@@ -12,8 +12,10 @@ import { SplashScreen, Stack } from "expo-router";
 import { VideoView } from "expo-video";
 import LottieView from "lottie-react-native";
 import { cssInterop } from "nativewind";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import MapView from "react-native-maps";
+import { initI18n } from "@/i18n/i18n";
+import "@/i18n/i18n";
 import "../../global.css";
 
 cssInterop(VideoView, { className: { target: "style" } });
@@ -29,14 +31,27 @@ const queryClient = new QueryClient();
 
 export default function Layout() {
   const [loaded, error] = useFonts(fonts);
+  const [i18nInitialized, setI18nInitialized] = useState(false);
 
   useEffect(() => {
-    if (loaded || error) {
+    // Initialize i18n
+    initI18n()
+      .then(() => {
+        setI18nInitialized(true);
+      })
+      .catch((err) => {
+        console.error("Failed to initialize i18n:", err);
+        setI18nInitialized(true); // Continue anyway with default language
+      });
+  }, []);
+
+  useEffect(() => {
+    if ((loaded || error) && i18nInitialized) {
       SplashScreen.hideAsync();
     }
-  }, [loaded, error]);
+  }, [loaded, error, i18nInitialized]);
 
-  if (!loaded && !error) {
+  if ((!loaded && !error) || !i18nInitialized) {
     return null;
   }
 

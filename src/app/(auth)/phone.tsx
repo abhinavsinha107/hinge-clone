@@ -1,6 +1,7 @@
 import { useSignInWithOtp } from "@/api/auth";
 import { Fab } from "@/components/fab";
 import { StackHeader } from "@/components/stack-header";
+import { useI18n } from "@/hooks/useI18n";
 import { router, useFocusEffect } from "expo-router";
 import { useMemo, useRef, useState } from "react";
 import {
@@ -14,6 +15,7 @@ import {
 import colors from "tailwindcss/colors";
 
 export default function Page() {
+  const { t } = useI18n();
   const [phone, setPhone] = useState("");
   const phoneRef = useRef<TextInput>(null);
   const {
@@ -60,7 +62,7 @@ export default function Page() {
       <View className="flex-1 justify-center pt-28">
         <View className="flex-1">
           <Text className="text-4xl font-playfair-semibold">
-            What's your phone number?
+            {t("auth.phone.title")}
           </Text>
           <View className="h-28" />
           <TextInput
@@ -70,6 +72,8 @@ export default function Page() {
                 lineHeight: undefined,
               }
             }
+            placeholder={t("auth.phone.placeholder")}
+            placeholderTextColor={colors.gray[400]}
             selectionColor={colors.black}
             keyboardType="phone-pad"
             textContentType="telephoneNumber"

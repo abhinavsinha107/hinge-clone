@@ -19,7 +19,7 @@ export const ProfileTraits: FC<Props> = ({ profile }) => {
               <View
                 className={cn(
                   "flex-row items-center gap-2 px-5 py-2  border-gray-300",
-                  { "border-r-[0.25px]": index !== profile.traits.length - 1 }
+                  { "border-r-[0.25px]": index !== profile.traits.length - 1 },
                 )}
               >
                 <Ionicons

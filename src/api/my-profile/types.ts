@@ -40,6 +40,9 @@ export interface PrivateProfile {
   favorite_interest: Option | null;
   causes: Option[];
   qualities: Option[];
+  // New enhanced interaction fields
+  qualities_appreciate: Option[];
+  opening_moves: { id: string; text: string; category?: string }[];
 }
 
 export interface Photo {

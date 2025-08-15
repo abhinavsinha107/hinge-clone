@@ -7,10 +7,12 @@ import { Tabs } from "expo-router";
 import { useEffect } from "react";
 import { View } from "react-native";
 import colors from "tailwindcss/colors";
+import { useI18n } from "@/hooks/useI18n";
 
 export default function Layout() {
   const { data: profile } = useMyProfile();
   const { connect } = useConnection();
+  const { t } = useI18n();
 
   useEffect(() => {
     if (profile) {
@@ -35,6 +37,7 @@ export default function Layout() {
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="home-outline" color={color} size={size} />
           ),
+          tabBarLabel: t("tabs.home"),
           headerTitle: "",
           headerShadowVisible: false,
         }}
@@ -45,6 +48,7 @@ export default function Layout() {
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="heart-outline" color={color} size={size} />
           ),
+          tabBarLabel: t("tabs.likes"),
           headerShown: false,
         }}
       />
@@ -54,6 +58,7 @@ export default function Layout() {
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="calendar-outline" color={color} size={size} />
           ),
+          tabBarLabel: t("tabs.dates"),
           headerShown: false,
         }}
       />
@@ -63,6 +68,7 @@ export default function Layout() {
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="chatbox-outline" color={color} size={size} />
           ),
+          tabBarLabel: t("tabs.matches"),
           headerShown: false,
         }}
       />
@@ -77,7 +83,7 @@ export default function Layout() {
                   height: size,
                 }}
                 className={cn(
-                  focused && "border border-white rounded-full p-0.5"
+                  focused && "border border-white rounded-full p-0.5",
                 )}
               >
                 <Image
@@ -88,6 +94,7 @@ export default function Layout() {
             ) : (
               <Ionicons name="person-circle" color={color} size={size} />
             ),
+          tabBarLabel: t("tabs.profile"),
         }}
       />
     </Tabs>

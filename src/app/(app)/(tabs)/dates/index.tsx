@@ -1,19 +1,52 @@
-import { useAvailableDates, useMyDates } from '@/api/dates';
-import { useMatchedDates } from '@/api/matched-dates';
+import { useAvailableDates, useMyDates } from "@/api/dates";
+import { useMatchedDates } from "@/api/matched-dates";
 import { Ionicons } from "@expo/vector-icons";
 import { format } from "date-fns";
 import { router } from "expo-router";
 import { useState, useEffect } from "react";
-import { RefreshControl, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import {
+  RefreshControl,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+  Alert,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useI18n } from "@/hooks/useI18n";
+import { useSubscription } from "@/hooks/useSubscription";
+import UsageIndicator from "@/components/UsageIndicator";
 
 type TabType = "available" | "matches" | "mydates";
 
 export default function DatesScreen() {
+  const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<TabType>("mydates");
-  const { data: myDates, isLoading: myLoading, refetch: refetchMyDates } = useMyDates();
-  const { data: availableDates, isLoading: availableLoading, refetch: refetchAvailable } = useAvailableDates();
-  const { data: matchedDates, isLoading: matchedLoading, refetch: refetchMatched } = useMatchedDates();
+
+  // Use subscription hook for date event limits
+  const {
+    publishDate,
+    joinDate,
+    remainingDatePublish,
+    remainingDateJoin,
+    showUpgradePrompt,
+    currentTier,
+  } = useSubscription();
+  const {
+    data: myDates,
+    isLoading: myLoading,
+    refetch: refetchMyDates,
+  } = useMyDates();
+  const {
+    data: availableDates,
+    isLoading: availableLoading,
+    refetch: refetchAvailable,
+  } = useAvailableDates();
+  const {
+    data: matchedDates,
+    isLoading: matchedLoading,
+    refetch: refetchMatched,
+  } = useMatchedDates();
 
   // Refetch data when switching to "mydates" tab
   useEffect(() => {
@@ -25,7 +58,7 @@ export default function DatesScreen() {
   const renderTabButton = (
     tab: TabType,
     icon: keyof typeof Ionicons.glyphMap,
-    label: string
+    label: string,
   ) => {
     const isActive = activeTab === tab;
     return (
@@ -55,7 +88,7 @@ export default function DatesScreen() {
   const renderMyDateCard = (date: any) => {
     const dateObj = new Date(date.date_time);
     const isUpcoming = dateObj > new Date();
-    
+
     return (
       <TouchableOpacity
         key={date.id}
@@ -67,16 +100,26 @@ export default function DatesScreen() {
         <View className="flex-row items-start justify-between mb-1">
           <View className="flex-1">
             <Text className="text-black font-bold text-lg mb-1">
-              {`Your Date at ${date.venues?.name || 'Venue'}${date.venues?.cities?.name ? `, ${date.venues.cities.name}` : ''}`}
+              {t("dates.yourDateAt", {
+                venue: `${date.venues?.name || "Venue"}${date.venues?.cities?.name ? `, ${date.venues.cities.name}` : ""}`,
+              })}
             </Text>
             <View className="flex-row items-center mb-2">
-              <Text className="text-2xl mr-2">{date.date_types?.emoji || '📅'}</Text>
-              <Text className="text-gray-600 font-medium">{date.date_types?.name}</Text>
+              <Text className="text-2xl mr-2">
+                {date.date_types?.emoji || "📅"}
+              </Text>
+              <Text className="text-gray-600 font-medium">
+                {date.date_types?.name}
+              </Text>
             </View>
           </View>
-          <View className={`px-3 py-1 rounded-full ${isUpcoming ? 'bg-green-100' : 'bg-gray-100'}`}>
-            <Text className={`text-xs font-medium ${isUpcoming ? 'text-green-700' : 'text-gray-600'}`}>
-              {isUpcoming ? 'Upcoming' : 'Past'}
+          <View
+            className={`px-3 py-1 rounded-full ${isUpcoming ? "bg-green-100" : "bg-gray-100"}`}
+          >
+            <Text
+              className={`text-xs font-medium ${isUpcoming ? "text-green-700" : "text-gray-600"}`}
+            >
+              {isUpcoming ? t("common.upcoming") : t("common.past")}
             </Text>
           </View>
         </View>
@@ -84,7 +127,7 @@ export default function DatesScreen() {
         <View className="flex-row items-center mb-3">
           <Ionicons name="time" size={16} color="#666" className="mr-2" />
           <Text className="text-gray-600">
-            {format(dateObj, 'MMM d, yyyy • h:mm a')}
+            {format(dateObj, "MMM d, yyyy • h:mm a")}
           </Text>
         </View>
 
@@ -92,23 +135,30 @@ export default function DatesScreen() {
           <View className="flex-row items-center">
             <Ionicons name="people" size={16} color="#666" className="mr-1" />
             <Text className="text-gray-600 text-sm">
-              {date.current_participants}/{date.max_participants} joined
+              {t("dates.participants", {
+                current: date.current_participants,
+                max: date.max_participants,
+              })}
             </Text>
           </View>
           <View className="flex-row items-center">
             {isUpcoming && (
-              <TouchableOpacity 
+              <TouchableOpacity
                 onPress={(e) => {
                   e.stopPropagation();
                   router.push(`/manage-date?id=${date.id}`);
                 }}
                 className="bg-purple-100 px-3 py-1 rounded-full mr-3"
               >
-                <Text className="text-purple-700 font-medium text-xs">Manage</Text>
+                <Text className="text-purple-700 font-medium text-xs">
+                  {t("common.manage")}
+                </Text>
               </TouchableOpacity>
             )}
             <View className="flex-row items-center">
-              <Text className="text-purple-600 font-medium text-sm mr-1">View Details</Text>
+              <Text className="text-purple-600 font-medium text-sm mr-1">
+                {t("common.viewDetails")}
+              </Text>
               <Ionicons name="chevron-forward" size={16} color="#8B5CF6" />
             </View>
           </View>
@@ -117,12 +167,10 @@ export default function DatesScreen() {
     );
   };
 
-
-
   const renderMatchedDateCard = (date: any) => {
     const dateObj = new Date(date.date_time);
     const isUpcoming = dateObj > new Date();
-    
+
     return (
       <TouchableOpacity
         key={date.id}
@@ -134,22 +182,33 @@ export default function DatesScreen() {
         <View className="flex-row items-start justify-between mb-1">
           <View className="flex-1">
             <Text className="text-black font-bold text-lg mb-1">
-              {`${date.profiles?.first_name || 'Someone'}'s Invite to ${date.venues?.name || 'Venue'}${date.venues?.cities?.name ? `, ${date.venues.cities.name}` : ''}`}
+              {t("dates.inviteFrom", {
+                name: date.profiles?.first_name || "Someone",
+                venue: `${date.venues?.name || "Venue"}${date.venues?.cities?.name ? `, ${date.venues.cities.name}` : ""}`,
+              })}
             </Text>
             <View className="flex-row items-center mb-2">
-              <Text className="text-2xl mr-2">{date.date_types?.emoji || '📅'}</Text>
-              <Text className="text-gray-600 font-medium">{date.date_types?.name}</Text>
+              <Text className="text-2xl mr-2">
+                {date.date_types?.emoji || "📅"}
+              </Text>
+              <Text className="text-gray-600 font-medium">
+                {date.date_types?.name}
+              </Text>
               {/* Accepted Status Badge */}
               <View className="ml-2 px-2 py-1 rounded-full bg-green-100">
                 <Text className="text-xs font-medium text-green-700">
-                  ACCEPTED
+                  {t("common.accepted")}
                 </Text>
               </View>
             </View>
           </View>
-          <View className={`px-3 py-1 rounded-full ${isUpcoming ? 'bg-green-100' : 'bg-gray-100'}`}>
-            <Text className={`text-xs font-medium ${isUpcoming ? 'text-green-700' : 'text-gray-600'}`}>
-              {isUpcoming ? 'Upcoming' : 'Past'}
+          <View
+            className={`px-3 py-1 rounded-full ${isUpcoming ? "bg-green-100" : "bg-gray-100"}`}
+          >
+            <Text
+              className={`text-xs font-medium ${isUpcoming ? "text-green-700" : "text-gray-600"}`}
+            >
+              {isUpcoming ? "Upcoming" : "Past"}
             </Text>
           </View>
         </View>
@@ -157,7 +216,7 @@ export default function DatesScreen() {
         <View className="flex-row items-center mb-3">
           <Ionicons name="time" size={16} color="#666" className="mr-2" />
           <Text className="text-gray-600">
-            {format(dateObj, 'MMM d, yyyy • h:mm a')}
+            {format(dateObj, "MMM d, yyyy • h:mm a")}
           </Text>
         </View>
 
@@ -168,7 +227,7 @@ export default function DatesScreen() {
               {date.current_participants}/{date.max_participants} joined
             </Text>
           </View>
-          <TouchableOpacity 
+          <TouchableOpacity
             className="bg-green-600 px-4 py-2 rounded-full"
             onPress={() => router.push(`/date-details?id=${date.id}`)}
           >
@@ -182,7 +241,7 @@ export default function DatesScreen() {
   const renderAvailableDateCard = (date: any) => {
     const dateObj = new Date(date.date_time);
     const isUpcoming = dateObj > new Date();
-    
+
     return (
       <TouchableOpacity
         key={date.id}
@@ -194,16 +253,24 @@ export default function DatesScreen() {
         <View className="flex-row items-start justify-between mb-1">
           <View className="flex-1">
             <Text className="text-black font-bold text-lg mb-1">
-              {`${date.profiles?.first_name || 'Someone'}'s Invite to ${date.venues?.name || 'Venue'}${date.venues?.cities?.name ? `, ${date.venues.cities.name}` : ''}`}
+              {`${date.profiles?.first_name || "Someone"}'s Invite to ${date.venues?.name || "Venue"}${date.venues?.cities?.name ? `, ${date.venues.cities.name}` : ""}`}
             </Text>
             <View className="flex-row items-center mb-2">
-              <Text className="text-2xl mr-2">{date.date_types?.emoji || '📅'}</Text>
-              <Text className="text-gray-600 font-medium">{date.date_types?.name}</Text>
+              <Text className="text-2xl mr-2">
+                {date.date_types?.emoji || "📅"}
+              </Text>
+              <Text className="text-gray-600 font-medium">
+                {date.date_types?.name}
+              </Text>
             </View>
           </View>
-          <View className={`px-3 py-1 rounded-full ${isUpcoming ? 'bg-green-100' : 'bg-gray-100'}`}>
-            <Text className={`text-xs font-medium ${isUpcoming ? 'text-green-700' : 'text-gray-600'}`}>
-              {isUpcoming ? 'Upcoming' : 'Past'}
+          <View
+            className={`px-3 py-1 rounded-full ${isUpcoming ? "bg-green-100" : "bg-gray-100"}`}
+          >
+            <Text
+              className={`text-xs font-medium ${isUpcoming ? "text-green-700" : "text-gray-600"}`}
+            >
+              {isUpcoming ? "Upcoming" : "Past"}
             </Text>
           </View>
         </View>
@@ -211,7 +278,7 @@ export default function DatesScreen() {
         <View className="flex-row items-center mb-3">
           <Ionicons name="time" size={16} color="#666" className="mr-2" />
           <Text className="text-gray-600">
-            {format(dateObj, 'MMM d, yyyy • h:mm a')}
+            {format(dateObj, "MMM d, yyyy • h:mm a")}
           </Text>
         </View>
 
@@ -222,7 +289,7 @@ export default function DatesScreen() {
               {date.current_participants}/{date.max_participants} joined
             </Text>
           </View>
-          <TouchableOpacity 
+          <TouchableOpacity
             className="bg-purple-600 px-4 py-2 rounded-full"
             onPress={() => router.push(`/date-details?id=${date.id}`)}
           >
@@ -243,7 +310,7 @@ export default function DatesScreen() {
             </View>
           );
         }
-        
+
         if (availableDates && availableDates.length > 0) {
           return (
             <View className="flex-1 px-6">
@@ -257,7 +324,7 @@ export default function DatesScreen() {
             </View>
           );
         }
-        
+
         return (
           <View className="flex-1 justify-center items-center px-6">
             {/* Colorful gradient background circle */}
@@ -266,30 +333,39 @@ export default function DatesScreen() {
                 <Ionicons name="search" size={48} color="#8B5CF6" />
               </View>
             </View>
-            
+
             <Text className="text-black text-2xl font-bold mb-3">
               No Available Dates
             </Text>
             <Text className="text-neutral-600 text-center mb-8 text-base leading-6">
-              There are no available dates in your area right now. Check back later or create your own date!
+              There are no available dates in your area right now. Check back
+              later or create your own date!
             </Text>
-            
+
             {/* Feature info cards */}
             <View className="flex-row justify-between w-full mb-8">
               <View className="flex-1 bg-blue-50 rounded-xl p-4 mr-2 items-center">
                 <View className="w-12 h-12 rounded-full bg-blue-100 items-center justify-center mb-2">
                   <Ionicons name="eye" size={24} color="#3B82F6" />
                 </View>
-                <Text className="text-blue-700 font-semibold text-sm">Smart Visibility</Text>
-                <Text className="text-blue-600 text-xs text-center mt-1">Based on preferences</Text>
+                <Text className="text-blue-700 font-semibold text-sm">
+                  Smart Visibility
+                </Text>
+                <Text className="text-blue-600 text-xs text-center mt-1">
+                  Based on preferences
+                </Text>
               </View>
-              
+
               <View className="flex-1 bg-green-50 rounded-xl p-4 ml-2 items-center">
                 <View className="w-12 h-12 rounded-full bg-green-100 items-center justify-center mb-2">
                   <Ionicons name="time" size={24} color="#10B981" />
                 </View>
-                <Text className="text-green-700 font-semibold text-sm">Future Dates</Text>
-                <Text className="text-green-600 text-xs text-center mt-1">Only upcoming</Text>
+                <Text className="text-green-700 font-semibold text-sm">
+                  Future Dates
+                </Text>
+                <Text className="text-green-600 text-xs text-center mt-1">
+                  Only upcoming
+                </Text>
               </View>
             </View>
           </View>
@@ -302,7 +378,7 @@ export default function DatesScreen() {
             </View>
           );
         }
-        
+
         if (matchedDates && matchedDates.length > 0) {
           return (
             <View className="px-6 pt-6">
@@ -316,7 +392,7 @@ export default function DatesScreen() {
             </View>
           );
         }
-        
+
         return (
           <View className="flex-1 justify-center items-center px-6">
             <View className="w-32 h-32 rounded-full bg-gradient-to-br from-green-400 via-blue-400 to-purple-400 items-center justify-center mb-6 shadow-lg">
@@ -324,24 +400,31 @@ export default function DatesScreen() {
                 <Ionicons name="heart" size={48} color="#10B981" />
               </View>
             </View>
-            
+
             <Text className="text-black text-2xl font-bold mb-3">
               No Matches Yet
             </Text>
             <Text className="text-neutral-600 text-center mb-8 text-base leading-6">
-              Once someone accepts your date requests, they'll appear here. Keep exploring available dates!
+              Once someone accepts your date requests, they'll appear here. Keep
+              exploring available dates!
             </Text>
           </View>
         );
       case "mydates":
         return (
           <View className="flex-1 px-6">
-            <TouchableOpacity 
-              onPress={() => router.push('/dates/choose-type')}
+            <TouchableOpacity
+              onPress={async () => {
+                // Check date publish limit first
+                const canProceed = await publishDate();
+                if (canProceed) {
+                  router.push("/dates/choose-type");
+                }
+              }}
               className="px-6 py-4 rounded-2xl flex-row items-center justify-center shadow-lg mb-6"
               style={{
-                backgroundColor: '#8B5CF6',
-                shadowColor: '#8B5CF6',
+                backgroundColor: "#8B5CF6",
+                shadowColor: "#8B5CF6",
                 shadowOffset: { width: 0, height: 4 },
                 shadowOpacity: 0.3,
                 shadowRadius: 8,
@@ -351,7 +434,9 @@ export default function DatesScreen() {
               <View className="w-6 h-6 rounded-full bg-white/20 items-center justify-center mr-3">
                 <Ionicons name="add" size={16} color="white" />
               </View>
-              <Text className="text-white font-bold text-lg">Create New Date</Text>
+              <Text className="text-white font-bold text-lg">
+                Create New Date
+              </Text>
             </TouchableOpacity>
 
             {myLoading ? (
@@ -373,30 +458,39 @@ export default function DatesScreen() {
                     <Ionicons name="calendar" size={48} color="#8B5CF6" />
                   </View>
                 </View>
-                
+
                 <Text className="text-black text-2xl font-bold mb-3">
                   No Dates Yet
                 </Text>
                 <Text className="text-neutral-600 text-center mb-8 text-base leading-6">
-                  Create your first date to start connecting with people who share your interests
+                  Create your first date to start connecting with people who
+                  share your interests
                 </Text>
-                
+
                 {/* Feature cards */}
                 <View className="flex-row justify-between w-full mb-8">
                   <View className="flex-1 bg-blue-50 rounded-xl p-4 mr-2 items-center">
                     <View className="w-12 h-12 rounded-full bg-blue-100 items-center justify-center mb-2">
                       <Ionicons name="people" size={24} color="#3B82F6" />
                     </View>
-                    <Text className="text-blue-700 font-semibold text-sm">Group Dates</Text>
-                    <Text className="text-blue-600 text-xs text-center mt-1">4-6 people</Text>
+                    <Text className="text-blue-700 font-semibold text-sm">
+                      Group Dates
+                    </Text>
+                    <Text className="text-blue-600 text-xs text-center mt-1">
+                      4-6 people
+                    </Text>
                   </View>
-                  
+
                   <View className="flex-1 bg-rose-50 rounded-xl p-4 ml-2 items-center">
                     <View className="w-12 h-12 rounded-full bg-rose-100 items-center justify-center mb-2">
                       <Ionicons name="heart" size={24} color="#F43F5E" />
                     </View>
-                    <Text className="text-rose-700 font-semibold text-sm">1-on-1 Dates</Text>
-                    <Text className="text-rose-600 text-xs text-center mt-1">Just you two</Text>
+                    <Text className="text-rose-700 font-semibold text-sm">
+                      1-on-1 Dates
+                    </Text>
+                    <Text className="text-rose-600 text-xs text-center mt-1">
+                      Just you two
+                    </Text>
                   </View>
                 </View>
               </View>
@@ -413,8 +507,13 @@ export default function DatesScreen() {
       {/* Header */}
       <View className="px-6 pt-4 pb-6">
         <Text className="text-black text-2xl font-bold mb-2">Dates</Text>
-        <Text className="text-neutral-600">Connect through shared experiences</Text>
+        <Text className="text-neutral-600">
+          Connect through shared experiences
+        </Text>
       </View>
+
+      {/* Usage Indicator */}
+      <UsageIndicator />
 
       {/* Tab Navigation */}
       <View className="flex-row justify-center px-6 mb-6">
@@ -426,7 +525,7 @@ export default function DatesScreen() {
       </View>
 
       {/* Content */}
-      <ScrollView 
+      <ScrollView
         className="flex-1"
         refreshControl={
           <RefreshControl

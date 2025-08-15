@@ -1,7 +1,8 @@
 {
   "expo": {
-    "name": "Hinge Dev",
-    "slug": "hinge",
+    "name": "LoverSpot",
+    "slug": "loverspot",
+    "owner": "loverspot-team",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -28,6 +29,14 @@
     "plugins": [
       "expo-router",
       [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#FF6B6B",
+          "sounds": []
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "image": "./assets/images/splash-icon.png",
@@ -41,6 +50,11 @@
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "f8e0cbc3-4f7e-4c7a-b9cb-6fc7f9b1f94e"
+      }
     }
   }
 }

@@ -8,7 +8,9 @@ import { Empty } from "@/components/empty";
 import { Fab } from "@/components/fab";
 import { Loader } from "@/components/loader";
 import { ProfileView } from "@/components/profile-view";
+import UsageIndicator from "@/components/UsageIndicator";
 import { useRefreshOnFocus } from "@/hooks/refetch";
+import { useSubscription } from "@/hooks/useSubscription";
 import { transformPublicProfile } from "@/utils/profile";
 import { Ionicons } from "@expo/vector-icons";
 import { useQueryClient } from "@tanstack/react-query";
@@ -26,14 +28,29 @@ export default function Page() {
   const { mutate: like, isPending: likePending } = useLikeProfile();
   const queryClient = useQueryClient();
 
+  // Use subscription hook for like/dislike limits
+  const {
+    performLike,
+    performDislike,
+    remainingLikes,
+    remainingDislikes,
+    showUpgradePrompt,
+  } = useSubscription();
+
   const hasProfiles = data && data.length > 0;
 
   const profile = hasProfiles
     ? transformPublicProfile(data[currentIndex])
     : null;
 
-  const handleSkip = () => {
+  const handleSkip = async () => {
     if (profile) {
+      // Check dislike limit first
+      const canProceed = await performDislike();
+      if (!canProceed) {
+        return; // Limit reached, upgrade prompt shown
+      }
+
       skip(profile?.id, {
         onSuccess: () => {
           if (hasProfiles && currentIndex < data.length - 1) {
@@ -65,8 +82,14 @@ export default function Page() {
     });
   };
 
-  const handleLike = (id: string, type: "answer" | "photo") => {
+  const handleLike = async (id: string, type: "answer" | "photo") => {
     if (profile) {
+      // Check like limit first
+      const canProceed = await performLike();
+      if (!canProceed) {
+        return; // Limit reached, upgrade prompt shown
+      }
+
       like(
         {
           profile: profile?.id,
@@ -87,10 +110,10 @@ export default function Page() {
           onError: () => {
             Alert.alert(
               "Error",
-              "Something went wrong, please try again later"
+              "Something went wrong, please try again later",
             );
           },
-        }
+        },
       );
     }
   };
@@ -125,11 +148,16 @@ export default function Page() {
 
   return (
     <View className="flex-1 bg-white">
-      <ScrollView className="flex-1 px-5">
-        <Link href={"/preferences"} suppressHighlighting>
-          <Ionicons name="options-outline" className="text-3xl" />
-        </Link>
-        {profile && <ProfileView profile={profile} onLike={handleLike} />}
+      <ScrollView className="flex-1">
+        <View className="px-5">
+          <Link href={"/preferences"} suppressHighlighting>
+            <Ionicons name="options-outline" className="text-3xl" />
+          </Link>
+        </View>
+        <UsageIndicator />
+        <View className="px-5">
+          {profile && <ProfileView profile={profile} onLike={handleLike} />}
+        </View>
       </ScrollView>
       <Fab
         onPress={handleSkip}

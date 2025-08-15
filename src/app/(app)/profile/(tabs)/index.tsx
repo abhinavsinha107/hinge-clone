@@ -1,9 +1,13 @@
 import { AnswerList } from "@/components/answer-list";
 import { List } from "@/components/list";
 import { PhotoGrid } from "@/components/photo-grid";
+import { ProfileCategorySummary } from "@/components/profile-category-summary";
+import { PreferencesList } from "@/components/preferences-list";
 import { useEdit } from "@/store/edit";
-import { identity } from "@/utils/identity";
-import { vitals } from "@/utils/vitals";
+import { essentials } from "@/utils/profile-essentials";
+import { lifestyle } from "@/utils/profile-lifestyle";
+import { valuesFuture } from "@/utils/profile-values-future";
+import { datingPreferences } from "@/utils/profile-dating-preferences";
 import { ScrollView, Text, View } from "react-native";
 
 export default function Page() {
@@ -24,6 +28,9 @@ export default function Page() {
       showsVerticalScrollIndicator={false}
       scrollEnabled={!gridActive}
     >
+      {/* Profile Completion Summary */}
+      <ProfileCategorySummary profile={edits} />
+
       <View className="px-5">
         <Text className="text-base font-poppins-semibold mb-2">My Photos</Text>
         <PhotoGrid profile={edits} />
@@ -32,8 +39,14 @@ export default function Page() {
         <AnswerList profile={edits} />
       </View>
       <View className="pl-5 gap-10">
-        <List title="My Vitals" data={vitals} profile={edits} />
-        <List title="Identity" data={identity} profile={edits} />
+        <List title="Essentials" data={essentials} profile={edits} />
+        <List title="Lifestyle" data={lifestyle} profile={edits} />
+        <List title="Values & Future" data={valuesFuture} profile={edits} />
+        <PreferencesList
+          title="Dating Preferences"
+          data={datingPreferences}
+          profile={edits}
+        />
       </View>
     </ScrollView>
   );
