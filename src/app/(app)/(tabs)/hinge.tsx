@@ -13,8 +13,8 @@ import { useEffect, useRef } from "react";
 import { Animated, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Circle } from "react-native-svg";
+import HingeLogo from "~/assets/images/loverspot-logo-dark.svg";
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
-import HingeLogo from "~/assets/images/hinge-logo.svg";
 
 // Animated Progress Bar Component
 const AnimatedProgressBar = ({ percentage }: { percentage: number }) => {
@@ -134,7 +134,7 @@ export default function Page() {
       />
       <View className="px-5 border-b border-neutral-300">
         <View className="flex-row items-center justify-between">
-          <HingeLogo width={64} />
+          <HingeLogo width={100} />
           <View className="flex-row items-center gap-4">
             <Link href={"/preferences"} suppressHighlighting>
               <Ionicons name="options-outline" className="text-2xl" />
