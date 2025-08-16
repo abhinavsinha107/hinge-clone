@@ -1,10 +1,11 @@
-import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import { useSubscription } from '@/hooks/useSubscription';
-import { router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import React from 'react';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import HingeLogo from "~/assets/images/loverspot-logo-dark.svg";
 
 interface TopBarProps {
+  logo?: boolean;
   title?: string;
   subtitle?: string;
   showUpgrade?: boolean;
@@ -12,6 +13,7 @@ interface TopBarProps {
 }
 
 export default function TopBar({
+  logo,
   title,
   subtitle,
   showUpgrade = true,
@@ -24,6 +26,11 @@ export default function TopBar({
   return (
     <View style={styles.container}>
       <View style={styles.leftContent}>
+      {logo && (
+          <View>
+             <HingeLogo width={100} />
+          </View>
+        )}
         {title && (
           <View>
             <Text style={styles.title}>{title}</Text>
