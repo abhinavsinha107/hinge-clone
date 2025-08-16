@@ -26,6 +26,8 @@ export default function Page() {
     reset,
   } = useSignInWithOtp();
 
+  console.log(error, "phone login error");
+
   const handlePhoneChange = (text: string) => {
     if (isError) {
       reset();
