@@ -443,6 +443,7 @@ export default function Page() {
   return (
     <View className="flex-1 bg-white">
       <TopBar
+        logo
         rightElement={
           <Link href={"/preferences"} suppressHighlighting>
             <Ionicons name="options-outline" className="text-3xl" />
