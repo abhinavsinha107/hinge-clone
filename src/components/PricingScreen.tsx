@@ -18,6 +18,7 @@ import { SUBSCRIPTION_TIERS } from "@/config/pricing";
 import { subscriptionService } from "@/services/subscriptionService";
 import { router } from "expo-router";
 import * as Device from "expo-device";
+import { useSubscription } from "@/hooks/useSubscription";
 
 const { width: screenWidth } = Dimensions.get("window");
 
@@ -189,6 +190,9 @@ export default function PricingScreen() {
     useState<Duration>("sixMonths");
   const [products, setProducts] = useState<RNIap.Product[]>([]);
 
+  // Get current subscription info from hook
+  const { currentTier, tierName, expiresAt } = useSubscription();
+
   useEffect(() => {
     loadCurrentSubscription();
     initializeIAP();
@@ -347,6 +351,99 @@ export default function PricingScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
+        {/* Debug Info - Remove this after testing */}
+        <View
+          style={{
+            padding: 20,
+            backgroundColor: "#f0f0f0",
+            margin: 10,
+            borderRadius: 8,
+          }}
+        >
+          <Text style={{ fontWeight: "bold", marginBottom: 5 }}>
+            Debug Info:
+          </Text>
+          <Text>Current Tier: {currentTier || "null"}</Text>
+          <Text>Tier Name: {tierName || "null"}</Text>
+          <Text>
+            Expires At:{" "}
+            {expiresAt ? new Date(expiresAt).toLocaleDateString() : "null"}
+          </Text>
+          <Text>Current User Tier (local): {currentUserTier}</Text>
+        </View>
+
+        {/* Current Subscription Status */}
+        {currentTier !== "free" && (
+          <View style={styles.currentPlanCard}>
+            <LinearGradient
+              colors={
+                currentTier === "premium"
+                  ? ["#C084FC", "#9333EA"]
+                  : currentTier === "gold"
+                    ? ["#FCD34D", "#F59E0B"]
+                    : ["#60A5FA", "#3B82F6"]
+              }
+              style={styles.currentPlanGradient}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+            >
+              <View style={styles.currentPlanContent}>
+                <View style={styles.currentPlanHeader}>
+                  <Ionicons name="checkmark-circle" size={24} color="#FFF" />
+                  <Text style={styles.currentPlanTitle}>Your Current Plan</Text>
+                </View>
+                <Text style={styles.currentPlanName}>{tierName}</Text>
+                {expiresAt && (
+                  <Text style={styles.currentPlanExpiry}>
+                    Valid until {new Date(expiresAt).toLocaleDateString()}
+                  </Text>
+                )}
+                <View style={styles.currentPlanFeatures}>
+                  {currentTier === "premium" && (
+                    <>
+                      <Text style={styles.currentPlanFeature}>
+                        • 10 Direct Date Requests/day
+                      </Text>
+                      <Text style={styles.currentPlanFeature}>
+                        • Unlimited Swipes
+                      </Text>
+                      <Text style={styles.currentPlanFeature}>
+                        • All Premium Features
+                      </Text>
+                    </>
+                  )}
+                  {currentTier === "gold" && (
+                    <>
+                      <Text style={styles.currentPlanFeature}>
+                        • 6 Direct Date Requests/day
+                      </Text>
+                      <Text style={styles.currentPlanFeature}>
+                        • Unlimited Swipes
+                      </Text>
+                      <Text style={styles.currentPlanFeature}>
+                        • See Who Likes You
+                      </Text>
+                    </>
+                  )}
+                  {currentTier === "plus" && (
+                    <>
+                      <Text style={styles.currentPlanFeature}>
+                        • 2 Direct Date Requests/day
+                      </Text>
+                      <Text style={styles.currentPlanFeature}>
+                        • Unlimited Swipes
+                      </Text>
+                      <Text style={styles.currentPlanFeature}>
+                        • Rewind & Passport
+                      </Text>
+                    </>
+                  )}
+                </View>
+              </View>
+            </LinearGradient>
+          </View>
+        )}
+
         <DurationSelector />
 
         <View style={styles.plansContainer}>
@@ -496,7 +593,57 @@ const BenefitItem: React.FC<{
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#FFF",
+  },
+  currentPlanCard: {
+    marginHorizontal: 20,
+    marginBottom: 20,
+    borderRadius: 16,
+    overflow: "hidden",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 5,
+  },
+  currentPlanGradient: {
+    padding: 20,
+  },
+  currentPlanContent: {
+    alignItems: "flex-start",
+  },
+  currentPlanHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 8,
+  },
+  currentPlanTitle: {
+    color: "#FFF",
+    fontSize: 14,
+    fontWeight: "600",
+    marginLeft: 8,
+    opacity: 0.9,
+  },
+  currentPlanName: {
+    color: "#FFF",
+    fontSize: 24,
+    fontWeight: "bold",
+    marginBottom: 4,
+  },
+  currentPlanExpiry: {
+    color: "#FFF",
+    fontSize: 12,
+    opacity: 0.8,
+    marginBottom: 12,
+  },
+  currentPlanFeatures: {
+    marginTop: 8,
+  },
+  currentPlanFeature: {
+    color: "#FFF",
+    fontSize: 13,
+    marginBottom: 4,
+    opacity: 0.95,
   },
   header: {
     paddingHorizontal: 20,

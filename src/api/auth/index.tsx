@@ -4,11 +4,17 @@ import { useMutation } from "@tanstack/react-query";
 export const useSignInWithOtp = () => {
   return useMutation({
     mutationFn: async (phone: string) => {
+      console.log("Attempting to send OTP to phone:", phone);
+
       let { error } = await supabase.auth.signInWithOtp({
         phone,
       });
 
       if (error) {
+        console.error("OTP send failed:", error);
+        console.error("Error code:", error.code);
+        console.error("Error message:", error.message);
+
         let message = "Something went wrong, please try again later.";
 
         switch (error.code) {
@@ -22,6 +28,9 @@ export const useSignInWithOtp = () => {
         }
         throw new Error(message);
       }
+
+      console.log("OTP sent successfully to:", phone);
+      return true;
     },
   });
 };
@@ -29,7 +38,7 @@ export const useSignInWithOtp = () => {
 export const useVerifyOtp = () => {
   return useMutation({
     mutationFn: async ({ phone, token }: { phone: string; token: string }) => {
-      let { error } = await supabase.auth.verifyOtp({
+      let { data, error } = await supabase.auth.verifyOtp({
         phone,
         token,
         type: "sms",
@@ -45,6 +54,9 @@ export const useVerifyOtp = () => {
         }
         throw new Error(message);
       }
+
+      // Return the session data
+      return data;
     },
   });
 };
@@ -53,15 +65,15 @@ export const useSignOut = () => {
   return useMutation({
     mutationFn: async () => {
       console.log("Starting logout process...");
-      
+
       try {
         const { error } = await supabase.auth.signOut();
-        
+
         if (error) {
           console.error("Logout error:", error);
           throw new Error(error.message);
         }
-        
+
         console.log("Logout successful");
         return true;
       } catch (err) {

@@ -6,6 +6,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useI18n } from "@/hooks/useI18n";
 import { useSubscription } from "@/hooks/useSubscription";
 import colors from "tailwindcss/colors";
+// import SubscriptionDebug from "@/components/debug/SubscriptionDebug";
 
 const Page = () => {
   const { mutate, isPending } = useSignOut();
@@ -187,6 +188,14 @@ const Page = () => {
             {isPending ? t("settings.loggingOut") : t("settings.logout")}
           </Text>
         </TouchableOpacity>
+
+        {/* Debug Section - Remove in production */}
+        {/* <View className="mt-8">
+          <Text className="text-gray-600 dark:text-gray-400 font-semibold text-base px-4 mb-2">
+            Debug Tools
+          </Text>
+          <SubscriptionDebug />
+        </View> */}
 
         {/* App Version */}
         <View className="items-center py-4 mb-8">

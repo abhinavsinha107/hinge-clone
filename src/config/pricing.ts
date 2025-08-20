@@ -10,6 +10,7 @@ export interface PricingTier {
     dailySwipes?: number;
     dailyDatePublish?: number;
     dailyDateJoin?: number;
+    dailyDirectDateRequests?: number;
   };
   pricing: {
     monthly?: number;
@@ -165,6 +166,24 @@ export const FEATURES: Record<string, Feature> = {
     description: "See who viewed your date events",
     availableInTiers: ["premium"],
   },
+  DIRECT_DATE_REQUEST_PLUS: {
+    id: "direct_date_request_plus",
+    name: "Direct Date Requests",
+    description: "Request up to 2 one-on-one dates per day",
+    availableInTiers: ["plus"],
+  },
+  DIRECT_DATE_REQUEST_GOLD: {
+    id: "direct_date_request_gold",
+    name: "Enhanced Direct Date Requests",
+    description: "Request up to 6 one-on-one dates per day",
+    availableInTiers: ["gold"],
+  },
+  DIRECT_DATE_REQUEST_PREMIUM: {
+    id: "direct_date_request_premium",
+    name: "Unlimited Direct Date Requests",
+    description: "Request up to 10 one-on-one dates per day",
+    availableInTiers: ["premium"],
+  },
   READ_RECEIPTS: {
     id: "read_receipts",
     name: "Read Receipts",
@@ -202,6 +221,7 @@ export const SUBSCRIPTION_TIERS: Record<string, PricingTier> = {
       dailySwipes: 60,
       dailyDatePublish: 2,
       dailyDateJoin: 3,
+      dailyDirectDateRequests: 0,
     },
     pricing: {}, // Free tier has no pricing
     productIds: {
@@ -217,6 +237,7 @@ export const SUBSCRIPTION_TIERS: Record<string, PricingTier> = {
       "Unlimited swipes",
       "Create up to 3 date events per day",
       "Join up to 10 date events per day",
+      "Request 2 direct dates per day",
       "Rewind last swipe",
       "Change location (Passport)",
       "Hide ads",
@@ -226,6 +247,7 @@ export const SUBSCRIPTION_TIERS: Record<string, PricingTier> = {
     limitations: {
       dailyDatePublish: 3,
       dailyDateJoin: 10,
+      dailyDirectDateRequests: 2,
     },
     pricing: {
       monthly: 13.49,
@@ -257,6 +279,7 @@ export const SUBSCRIPTION_TIERS: Record<string, PricingTier> = {
       "Advanced date filters",
       "Create up to 5 date events per day",
       "Join up to 20 date events per day",
+      "Request 6 direct dates per day",
       "Read receipts",
       "No swipe limits",
       "Boost visibility",
@@ -264,6 +287,7 @@ export const SUBSCRIPTION_TIERS: Record<string, PricingTier> = {
     limitations: {
       dailyDatePublish: 5,
       dailyDateJoin: 20,
+      dailyDirectDateRequests: 6,
     },
     pricing: {
       monthly: 22.49,
@@ -294,6 +318,7 @@ export const SUBSCRIPTION_TIERS: Record<string, PricingTier> = {
       "See likes you sent",
       "Create up to 10 date events per day",
       "Join up to 50 date events per day",
+      "Request 10 direct dates per day",
       "Priority date visibility",
       "Date event insights",
       "Incognito mode",
@@ -303,6 +328,7 @@ export const SUBSCRIPTION_TIERS: Record<string, PricingTier> = {
     limitations: {
       dailyDatePublish: 10,
       dailyDateJoin: 50,
+      dailyDirectDateRequests: 10,
     },
     pricing: {
       monthly: 26.99,

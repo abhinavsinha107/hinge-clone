@@ -1,7 +1,7 @@
 import { useAuth } from "@/store/auth";
 import { EditProvider } from "@/store/edit";
 import { Redirect, Stack } from "expo-router";
-import { StyleSheet, Text } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useEffect } from "react";
 import { notificationService } from "@/services/notifications";
 
@@ -9,12 +9,12 @@ export default function Layout() {
   const { session, isLoading, shouldRedirectToSignIn } = useAuth();
 
   useEffect(() => {
-    if (session) {
-      // Initialize notification service when user is authenticated
-      notificationService.initialize().catch((error) => {
-        console.error("Failed to initialize notifications:", error);
-      });
-    }
+    if (!session) return;
+
+    // Initialize notification service when user is authenticated
+    notificationService.initialize().catch((error) => {
+      console.error("Failed to initialize notifications:", error);
+    });
 
     // Cleanup on unmount
     return () => {
@@ -27,7 +27,11 @@ export default function Layout() {
   }
 
   if (isLoading) {
-    return <Text>Loading...</Text>;
+    return (
+      <View style={styles.loadingContainer}>
+        <Text>Loading...</Text>
+      </View>
+    );
   }
 
   return (
@@ -76,6 +80,12 @@ export default function Layout() {
 }
 
 const styles = StyleSheet.create({
+  loadingContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#fff",
+  },
   errorContainer: {
     flex: 1,
     justifyContent: "center",

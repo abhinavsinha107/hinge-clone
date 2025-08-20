@@ -3,7 +3,7 @@ import { Fab } from "@/components/fab";
 import { StackHeader } from "@/components/stack-header";
 import { useI18n } from "@/hooks/useI18n";
 import { router, useFocusEffect } from "expo-router";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -26,8 +26,6 @@ export default function Page() {
     reset,
   } = useSignInWithOtp();
 
-  console.log(error, "phone login error");
-
   const handlePhoneChange = (text: string) => {
     if (isError) {
       reset();
@@ -40,6 +38,21 @@ export default function Page() {
   }, [phone]);
 
   const handleSubmit = () => {
+    console.log("handleSubmit called with phone:", phone);
+    console.log("__DEV__ value:", __DEV__);
+    console.log("Phone equals test number?", phone === "+18761234567");
+
+    // Development bypass: Skip SMS for test phone number
+    if (__DEV__ && phone === "+18761234567") {
+      console.log("Development mode: Bypassing SMS for test phone number");
+      // Go directly to OTP screen without sending SMS
+      router.push({
+        pathname: "/otp",
+        params: { phone },
+      });
+      return;
+    }
+
     signInWithOtp(phone, {
       onSuccess: () =>
         router.push({

@@ -6,7 +6,9 @@ import {
   SubscriptionTier,
   FeatureAccess,
 } from "@/services/subscriptionService";
-import { useAuth } from "@/hooks/useAuth";
+import { useAuth } from "@/store/auth";
+import { iapService } from "@/services/iapService";
+import Constants from "expo-constants";
 
 interface UseSubscriptionReturn {
   // Subscription info
@@ -19,16 +21,19 @@ interface UseSubscriptionReturn {
   canSwipe: boolean;
   canPublishDate: boolean;
   canJoinDate: boolean;
+  canSendDirectDateRequest: boolean;
 
   // Remaining counts
   remainingSwipes: number;
   remainingDatePublish: number;
   remainingDateJoin: number;
+  remainingDirectDateRequests: number;
 
   // Usage percentages (for UI)
   swipesUsagePercent: number;
   datePublishUsagePercent: number;
   dateJoinUsagePercent: number;
+  directDateRequestUsagePercent: number;
 
   // Actions
   performSwipe: () => Promise<boolean>;
@@ -36,6 +41,7 @@ interface UseSubscriptionReturn {
   performDislike: () => Promise<boolean>; // For backward compatibility
   publishDate: () => Promise<boolean>;
   joinDate: () => Promise<boolean>;
+  sendDirectDateRequest: () => Promise<boolean>;
 
   // Navigation
   showUpgradePrompt: (feature: string) => void;
@@ -48,7 +54,7 @@ interface UseSubscriptionReturn {
 }
 
 export function useSubscription(): UseSubscriptionReturn {
-  const { user } = useAuth();
+  const { session } = useAuth();
   const [currentTier, setCurrentTier] = useState<SubscriptionTier>("free");
   const [tierName, setTierName] = useState<string>("Free");
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -57,35 +63,97 @@ export function useSubscription(): UseSubscriptionReturn {
     canSwipe: true,
     canPublishDate: true,
     canJoinDate: true,
+    canSendDirectDateRequest: true,
     remainingSwipes: 0,
     remainingDatePublish: 0,
     remainingDateJoin: 0,
+    remainingDirectDateRequests: 0,
   });
 
   // Initialize subscription service when user changes
   useEffect(() => {
-    if (user?.id) {
+    console.log("[useSubscription] User changed:", session?.user?.id);
+    if (session?.user?.id) {
       initializeSubscription();
     }
-  }, [user?.id]);
+  }, [session?.user?.id]);
 
   // Refresh feature access every minute (to handle daily resets)
   useEffect(() => {
     const interval = setInterval(() => {
-      if (user?.id) {
+      if (session?.user?.id) {
         refreshFeatureAccess();
       }
     }, 60000); // 1 minute
 
     return () => clearInterval(interval);
-  }, [user?.id]);
+  }, [session?.user?.id]);
+
+  // Validate subscription with store every 30 minutes
+  useEffect(() => {
+    if (!session?.user?.id) return;
+
+    const validateInterval = setInterval(
+      async () => {
+        try {
+          console.log(
+            "[useSubscription] Running periodic subscription validation",
+          );
+          await iapService.validateCurrentSubscription();
+          await refreshSubscription();
+        } catch (error) {
+          console.error("[useSubscription] Periodic validation error:", error);
+        }
+      },
+      30 * 60 * 1000,
+    ); // 30 minutes
+
+    return () => clearInterval(validateInterval);
+  }, [session?.user?.id]);
 
   const initializeSubscription = async () => {
-    if (!user?.id) return;
+    if (!session?.user?.id) return;
 
+    console.log(
+      "[useSubscription] Initializing subscription for user:",
+      session.user.id,
+    );
     try {
       setIsLoading(true);
-      await subscriptionService.initialize(user.id);
+
+      // Initialize subscription service
+      await subscriptionService.initialize(session.user.id);
+
+      // Initialize IAP service for real purchases (skip in Expo Go)
+      const isExpoGo = Constants.executionEnvironment === "storeClient";
+
+      if (!isExpoGo) {
+        try {
+          await iapService.initialize(session.user.id);
+
+          // Validate current subscription with store
+          await iapService.validateCurrentSubscription();
+        } catch (iapError) {
+          // Silently handle IAP not available error (Expo Go, simulator, etc.)
+          if (
+            iapError instanceof Error &&
+            iapError.message === "E_IAP_NOT_AVAILABLE"
+          ) {
+            console.log(
+              "[useSubscription] Running without IAP (Expo Go or simulator)",
+            );
+          } else {
+            console.warn(
+              "[useSubscription] IAP initialization warning:",
+              iapError,
+            );
+          }
+          // Continue without IAP - might be simulator or web
+        }
+      } else {
+        console.log("[useSubscription] Skipping IAP initialization in Expo Go");
+      }
+
       await refreshSubscription();
     } catch (error) {
       console.error("Error initializing subscription:", error);
@@ -96,9 +164,17 @@ export function useSubscription(): UseSubscriptionReturn {
 
   const refreshSubscription = async () => {
     try {
+      console.log("[useSubscription] Refreshing subscription...");
       const tier = subscriptionService.getCurrentTier();
       const info = subscriptionService.getSubscriptionInfo();
       const access = await subscriptionService.getFeatureAccess();
+
+      console.log("[useSubscription] Subscription data:", {
+        tier,
+        tierName: info.tierName,
+        expiresAt: info.expiresAt,
+        userId: session?.user?.id,
+      });
 
       setCurrentTier(tier);
       setTierName(info.tierName);
@@ -106,7 +182,14 @@ export function useSubscription(): UseSubscriptionReturn {
       setFeatureAccess(access);
 
       // Check for expiration
-      await subscriptionService.handleExpiration();
+      const isExpired = await subscriptionService.handleExpiration();
+
+      // If subscription expired, show appropriate message
+      if (isExpired && tier === "free") {
+        console.log(
+          "[useSubscription] Subscription has expired, user downgraded to free",
+        );
+      }
     } catch (error) {
       console.error("Error refreshing subscription:", error);
     }
@@ -152,6 +235,13 @@ export function useSubscription(): UseSubscriptionReturn {
             currentTier === "free"
               ? "Upgrade to join more date events and expand your social circle."
               : "Upgrade to a higher tier to join more date events per day.",
+        },
+        "direct date request": {
+          title: "Direct Date Requests",
+          message:
+            currentTier === "free"
+              ? "Direct date requests are available for Plus, Gold, and Premium members. Upgrade to request one-on-one dates!"
+              : "You've reached your daily limit for direct date requests. Upgrade to send more requests per day.",
         },
       };
 
@@ -229,6 +319,28 @@ export function useSubscription(): UseSubscriptionReturn {
     }
   }, [featureAccess.canJoinDate, showUpgradePrompt]);
 
+  const sendDirectDateRequest = useCallback(async (): Promise<boolean> => {
+    // Free users cannot send direct date requests
+    if (currentTier === "free") {
+      showUpgradePrompt("direct date request");
+      return false;
+    }
+
+    if (!featureAccess.canSendDirectDateRequest) {
+      showUpgradePrompt("direct date request");
+      return false;
+    }
+
+    const success = await subscriptionService.trackDirectDateRequest();
+    if (success) {
+      await refreshFeatureAccess();
+      return true;
+    } else {
+      showUpgradePrompt("direct date request");
+      return false;
+    }
+  }, [currentTier, featureAccess.canSendDirectDateRequest, showUpgradePrompt]);
+
   const hasFeature = useCallback((featureId: string): boolean => {
     return subscriptionService.hasFeature(featureId);
   }, []);
@@ -264,6 +376,53 @@ export function useSubscription(): UseSubscriptionReturn {
       ? calculateUsagePercent(usage.dailyDateJoin, limitations.dailyDateJoin)
       : 0;
 
+  const directDateRequestUsagePercent =
+    usage && limitations?.dailyDirectDateRequests
+      ? calculateUsagePercent(
+          usage.dailyDirectDateRequests,
+          limitations.dailyDirectDateRequests,
+        )
+      : 0;
+
+  // Debug function to check subscription status
+  const debugSubscriptionStatus = async () => {
+    console.log("=== SUBSCRIPTION DEBUG ===");
+    console.log("Current Tier:", currentTier);
+    console.log("Tier Name:", tierName);
+    console.log("Expires At:", expiresAt);
+    console.log("Usage Tracking:", usage);
+    console.log("Feature Access:", featureAccess);
+    console.log("Limitations:", limitations);
+    console.log(
+      "Direct Date Requests Used:",
+      usage?.dailyDirectDateRequests || 0,
+    );
+    console.log(
+      "Direct Date Requests Limit:",
+      limitations?.dailyDirectDateRequests || 0,
+    );
+    console.log(
+      "Can Send Direct Date Request:",
+      featureAccess.canSendDirectDateRequest,
+    );
+    console.log(
+      "Remaining Direct Date Requests:",
+      featureAccess.remainingDirectDateRequests,
+    );
+    console.log("=========================");
+
+    // Also try to reset daily limits if needed
+    if (
+      usage?.dailyDirectDateRequests &&
+      usage.dailyDirectDateRequests >=
+        (limitations?.dailyDirectDateRequests || 0)
+    ) {
+      console.log("Daily limit reached, attempting manual reset...");
+      await subscriptionService.resetDailyLimits();
+      await refreshSubscription();
+    }
+  };
+
   return {
     // Subscription info
     currentTier,
@@ -275,16 +434,19 @@ export function useSubscription(): UseSubscriptionReturn {
     canSwipe: featureAccess.canSwipe,
     canPublishDate: featureAccess.canPublishDate,
     canJoinDate: featureAccess.canJoinDate,
+    canSendDirectDateRequest: featureAccess.canSendDirectDateRequest,
 
     // Remaining counts
     remainingSwipes: featureAccess.remainingSwipes,
     remainingDatePublish: featureAccess.remainingDatePublish,
     remainingDateJoin: featureAccess.remainingDateJoin,
+    remainingDirectDateRequests: featureAccess.remainingDirectDateRequests,
 
     // Usage percentages
     swipesUsagePercent,
     datePublishUsagePercent,
     dateJoinUsagePercent,
+    directDateRequestUsagePercent,
 
     // Actions
     performSwipe,
@@ -292,6 +454,7 @@ export function useSubscription(): UseSubscriptionReturn {
     performDislike,
     publishDate,
     joinDate,
+    sendDirectDateRequest,
 
     // Navigation
     showUpgradePrompt,
@@ -301,5 +464,20 @@ export function useSubscription(): UseSubscriptionReturn {
     refreshSubscription,
     hasFeature,
     getFeatureAccess,
+    debugSubscriptionStatus,
+
+    // IAP functions
+    restorePurchases: async () => {
+      try {
+        await iapService.restorePurchases();
+        await refreshSubscription();
+      } catch (error) {
+        console.error("Error restoring purchases:", error);
+        Alert.alert(
+          "Restore Failed",
+          "Could not restore purchases. Please try again later.",
+        );
+      }
+    },
   };
 }

@@ -18,6 +18,7 @@ import {
   testSupabaseConnection,
   testSupabaseAuth,
 } from "@/utils/test-supabase-connection";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 type AuthContextType = {
   session: Session | null;
@@ -47,6 +48,49 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
 
     const initializeAuth = async (retryCount = 0) => {
       if (!isMounted) return;
+
+      // Check for test user bypass in development
+      if (__DEV__) {
+        try {
+          const testBypass = await AsyncStorage.getItem("@test_user_bypass");
+          const testUserId = await AsyncStorage.getItem("@test_user_id");
+          const testUserPhone = await AsyncStorage.getItem("@test_user_phone");
+
+          if (testBypass === "true") {
+            console.log("Test user bypass detected");
+
+            // Create a mock session for development
+            const mockSession: Session = {
+              access_token: "test-token",
+              token_type: "bearer",
+              expires_in: 3600,
+              expires_at: Math.floor(Date.now() / 1000) + 3600,
+              refresh_token: "test-refresh-token",
+              user: {
+                id: testUserId || "7d3324ab-8752-4ae7-8a60-a7614583fd6f",
+                aud: "authenticated",
+                role: "authenticated",
+                email: "",
+                phone: testUserPhone || "+18761234567",
+                created_at: new Date().toISOString(),
+                updated_at: new Date().toISOString(),
+                app_metadata: {},
+                user_metadata: {},
+              },
+            };
+
+            setSession(mockSession);
+            setIsLoading(false);
+            setError(null);
+            setShouldRedirectToSignIn(false);
+
+            console.log("Test user session created");
+            return;
+          }
+        } catch (error) {
+          console.error("Error checking test user bypass:", error);
+        }
+      }
 
       try {
         setError(null);

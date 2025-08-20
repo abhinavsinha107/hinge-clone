@@ -3,35 +3,35 @@ import { useMatchedDates } from "@/api/matched-dates";
 import { Ionicons } from "@expo/vector-icons";
 import { format } from "date-fns";
 import { router } from "expo-router";
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import {
   RefreshControl,
   ScrollView,
   Text,
   TouchableOpacity,
   View,
-  Alert,
+  Image,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useI18n } from "@/hooks/useI18n";
 import { useSubscription } from "@/hooks/useSubscription";
 import TopBar from "@/components/TopBar";
+import DateCardSkeleton from "@/components/skeletons/DateCardSkeleton";
+import DateCountdown from "@/components/DateCountdown";
+import DateFilters, { DateFilterOptions } from "@/components/DateFilters";
+import ErrorBoundary from "@/components/ErrorBoundary";
 
 type TabType = "available" | "matches" | "mydates";
 
-export default function DatesScreen() {
+function DatesScreenContent() {
   const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<TabType>("mydates");
+  const [refreshing, setRefreshing] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
+  const [filters, setFilters] = useState<DateFilterOptions>({});
 
   // Use subscription hook for date event limits
-  const {
-    publishDate,
-    joinDate,
-    remainingDatePublish,
-    remainingDateJoin,
-    showUpgradePrompt,
-    currentTier,
-  } = useSubscription();
+  const { publishDate } = useSubscription();
   const {
     data: myDates,
     isLoading: myLoading,
@@ -54,6 +54,74 @@ export default function DatesScreen() {
       refetchMyDates();
     }
   }, [activeTab, refetchMyDates]);
+
+  // Apply filters to available dates
+  const filteredAvailableDates = React.useMemo(() => {
+    if (!availableDates) return [];
+
+    return availableDates.filter((date) => {
+      // Filter by date type
+      if (filters.dateTypeId && date.date_type_id !== filters.dateTypeId) {
+        return false;
+      }
+
+      // Filter by city
+      if (filters.cityId) {
+        // Skip filtering by city if venue data is incomplete
+        return true;
+      }
+
+      // Filter by date range
+      const dateTime = new Date(date.date_time);
+      if (filters.startDate && dateTime < filters.startDate) {
+        return false;
+      }
+      if (filters.endDate && dateTime > filters.endDate) {
+        return false;
+      }
+
+      // Filter by time of day
+      if (filters.timeOfDay) {
+        const hours = dateTime.getHours();
+        switch (filters.timeOfDay) {
+          case "morning":
+            if (hours < 6 || hours >= 12) return false;
+            break;
+          case "afternoon":
+            if (hours < 12 || hours >= 17) return false;
+            break;
+          case "evening":
+            if (hours < 17 || hours >= 21) return false;
+            break;
+          case "night":
+            if (hours < 21 && hours >= 2) return false;
+            break;
+        }
+      }
+
+      return true;
+    });
+  }, [availableDates, filters]);
+
+  // Handle pull to refresh
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    try {
+      switch (activeTab) {
+        case "mydates":
+          await refetchMyDates();
+          break;
+        case "available":
+          await refetchAvailable();
+          break;
+        case "matches":
+          await refetchMatched();
+          break;
+      }
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const renderTabButton = (
     tab: TabType,
@@ -129,6 +197,11 @@ export default function DatesScreen() {
           <Text className="text-gray-600">
             {format(dateObj, "MMM d, yyyy • h:mm a")}
           </Text>
+          {isUpcoming && (
+            <View className="ml-auto">
+              <DateCountdown targetDate={date.date_time} compact />
+            </View>
+          )}
         </View>
 
         <View className="flex-row items-center justify-between">
@@ -140,6 +213,44 @@ export default function DatesScreen() {
                 max: date.max_participants,
               })}
             </Text>
+            {/* Show participant avatars if available */}
+            {date.participants && date.participants.length > 0 && (
+              <View className="flex-row ml-2">
+                {date.participants
+                  .slice(0, 3)
+                  .map((participant: any, index: number) => (
+                    <View
+                      key={participant.id}
+                      className="w-6 h-6 rounded-full bg-gray-200 border-2 border-white overflow-hidden"
+                      style={{ marginLeft: index > 0 ? -8 : 0 }}
+                    >
+                      {participant.photos?.[0]?.url ? (
+                        <Image
+                          source={{ uri: participant.photos[0].url }}
+                          className="w-full h-full"
+                          resizeMode="cover"
+                        />
+                      ) : (
+                        <View className="w-full h-full bg-purple-100 items-center justify-center">
+                          <Text className="text-xs text-purple-600 font-bold">
+                            {participant.first_name?.[0] || "?"}
+                          </Text>
+                        </View>
+                      )}
+                    </View>
+                  ))}
+                {date.participants.length > 3 && (
+                  <View
+                    className="w-6 h-6 rounded-full bg-purple-600 border-2 border-white items-center justify-center"
+                    style={{ marginLeft: -8 }}
+                  >
+                    <Text className="text-white text-xs font-bold">
+                      +{date.participants.length - 3}
+                    </Text>
+                  </View>
+                )}
+              </View>
+            )}
           </View>
           <View className="flex-row items-center">
             {isUpcoming && (
@@ -218,6 +329,11 @@ export default function DatesScreen() {
           <Text className="text-gray-600">
             {format(dateObj, "MMM d, yyyy • h:mm a")}
           </Text>
+          {isUpcoming && (
+            <View className="ml-auto">
+              <DateCountdown targetDate={date.date_time} compact />
+            </View>
+          )}
         </View>
 
         <View className="flex-row items-center justify-between">
@@ -280,6 +396,11 @@ export default function DatesScreen() {
           <Text className="text-gray-600">
             {format(dateObj, "MMM d, yyyy • h:mm a")}
           </Text>
+          {isUpcoming && (
+            <View className="ml-auto">
+              <DateCountdown targetDate={date.date_time} compact />
+            </View>
+          )}
         </View>
 
         <View className="flex-row items-center justify-between">
@@ -303,25 +424,56 @@ export default function DatesScreen() {
   const renderContent = () => {
     switch (activeTab) {
       case "available":
-        if (availableLoading) {
+        if (availableLoading && !refreshing) {
           return (
-            <View className="flex-1 justify-center items-center px-6">
-              <Text className="text-gray-500">Loading available dates...</Text>
-            </View>
+            <ScrollView className="flex-1 px-6 pt-6">
+              <Text className="text-black text-xl font-bold mb-4">
+                Available Dates
+              </Text>
+              <DateCardSkeleton />
+              <DateCardSkeleton />
+              <DateCardSkeleton />
+            </ScrollView>
           );
         }
 
         if (availableDates && availableDates.length > 0) {
           return (
-            <View className="flex-1 px-6">
-              <Text className="text-black text-xl font-bold mb-4">
-                Available Dates ({availableDates.length})
-              </Text>
-              <Text className="text-gray-600 mb-4">
-                Join dates created by other users in your area
-              </Text>
-              {availableDates.map(renderAvailableDateCard)}
-            </View>
+            <ScrollView
+              className="flex-1 px-6"
+              refreshControl={
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={handleRefresh}
+                  tintColor="#8B5CF6"
+                />
+              }
+            >
+              <View className="flex-row items-center justify-between mt-6 mb-4">
+                <View>
+                  <Text className="text-black text-xl font-bold">
+                    Available Dates ({filteredAvailableDates.length})
+                  </Text>
+                  <Text className="text-gray-600 mt-1">
+                    Join dates created by other users in your area
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  onPress={() => setShowFilters(true)}
+                  className="bg-purple-100 px-3 py-2 rounded-full flex-row items-center"
+                >
+                  <Ionicons name="filter" size={16} color="#8B5CF6" />
+                  {Object.keys(filters).length > 0 && (
+                    <View className="ml-1 bg-purple-600 w-5 h-5 rounded-full items-center justify-center">
+                      <Text className="text-white text-xs font-bold">
+                        {Object.keys(filters).length}
+                      </Text>
+                    </View>
+                  )}
+                </TouchableOpacity>
+              </View>
+              {filteredAvailableDates.map(renderAvailableDateCard)}
+            </ScrollView>
           );
         }
 
@@ -371,25 +523,37 @@ export default function DatesScreen() {
           </View>
         );
       case "matches":
-        if (matchedLoading) {
+        if (matchedLoading && !refreshing) {
           return (
-            <View className="flex-1 justify-center items-center px-6">
-              <Text className="text-gray-500">Loading matched dates...</Text>
-            </View>
+            <ScrollView className="flex-1 px-6 pt-6">
+              <Text className="text-black text-xl font-bold mb-4">Matches</Text>
+              <DateCardSkeleton />
+              <DateCardSkeleton />
+              <DateCardSkeleton />
+            </ScrollView>
           );
         }
 
         if (matchedDates && matchedDates.length > 0) {
           return (
-            <View className="px-6 pt-6">
-              <Text className="text-black text-xl font-bold mb-4">
+            <ScrollView
+              className="flex-1 px-6"
+              refreshControl={
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={handleRefresh}
+                  tintColor="#8B5CF6"
+                />
+              }
+            >
+              <Text className="text-black text-xl font-bold mb-4 mt-6">
                 Matches ({matchedDates.length})
               </Text>
               <Text className="text-gray-600 mb-4">
                 Dates where your requests were accepted
               </Text>
               {matchedDates.map(renderMatchedDateCard)}
-            </View>
+            </ScrollView>
           );
         }
 
@@ -411,17 +575,62 @@ export default function DatesScreen() {
           </View>
         );
       case "mydates":
+        if (myLoading && !refreshing) {
+          return (
+            <View className="flex-1 px-6">
+              <TouchableOpacity
+                onPress={async () => {
+                  const canProceed = await publishDate();
+                  if (canProceed) {
+                    router.push("/dates/choose-type");
+                  }
+                }}
+                className="px-6 py-4 rounded-2xl flex-row items-center justify-center shadow-lg mb-6"
+                style={{
+                  backgroundColor: "#8B5CF6",
+                  shadowColor: "#8B5CF6",
+                  shadowOffset: { width: 0, height: 4 },
+                  shadowOpacity: 0.3,
+                  shadowRadius: 8,
+                  elevation: 8,
+                }}
+              >
+                <View className="w-6 h-6 rounded-full bg-white/20 items-center justify-center mr-3">
+                  <Ionicons name="add" size={16} color="white" />
+                </View>
+                <Text className="text-white font-bold text-lg">
+                  Create New Date
+                </Text>
+              </TouchableOpacity>
+              <Text className="text-black text-xl font-bold mb-4">
+                Your Dates
+              </Text>
+              <DateCardSkeleton />
+              <DateCardSkeleton />
+              <DateCardSkeleton />
+            </View>
+          );
+        }
+
         return (
-          <View className="flex-1 px-6">
+          <ScrollView
+            className="flex-1 px-6"
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={handleRefresh}
+                tintColor="#8B5CF6"
+              />
+            }
+          >
             <TouchableOpacity
               onPress={async () => {
-                // Check date publish limit first
                 const canProceed = await publishDate();
                 if (canProceed) {
                   router.push("/dates/choose-type");
                 }
               }}
-              className="px-6 py-4 rounded-2xl flex-row items-center justify-center shadow-lg mb-6"
+              className="px-6 py-4 rounded-2xl flex-row items-center justify-center shadow-lg mb-6 mt-6"
               style={{
                 backgroundColor: "#8B5CF6",
                 shadowColor: "#8B5CF6",
@@ -439,19 +648,15 @@ export default function DatesScreen() {
               </Text>
             </TouchableOpacity>
 
-            {myLoading ? (
-              <View className="flex-1 justify-center items-center">
-                <Text className="text-gray-500">Loading your dates...</Text>
-              </View>
-            ) : myDates && myDates.length > 0 ? (
-              <View className="flex-1">
+            {myDates && myDates.length > 0 ? (
+              <>
                 <Text className="text-black text-xl font-bold mb-4">
                   Your Dates ({myDates.length})
                 </Text>
                 {myDates.map(renderMyDateCard)}
-              </View>
+              </>
             ) : (
-              <View className="flex-1 justify-center items-center">
+              <View className="flex-1 justify-center items-center mt-8">
                 {/* Colorful gradient background circle */}
                 <View className="w-32 h-32 rounded-full bg-gradient-to-br from-purple-400 via-pink-400 to-orange-400 items-center justify-center mb-6 shadow-lg">
                   <View className="w-28 h-28 rounded-full bg-white items-center justify-center">
@@ -495,7 +700,7 @@ export default function DatesScreen() {
                 </View>
               </View>
             )}
-          </View>
+          </ScrollView>
         );
       default:
         return null;
@@ -536,6 +741,26 @@ export default function DatesScreen() {
       >
         {renderContent()}
       </ScrollView>
+
+      {/* Date Filters Modal */}
+      <DateFilters
+        visible={showFilters}
+        onClose={() => setShowFilters(false)}
+        onApply={(newFilters) => {
+          setFilters(newFilters);
+          setShowFilters(false);
+        }}
+        currentFilters={filters}
+      />
     </SafeAreaView>
+  );
+}
+
+// Export with Error Boundary
+export default function DatesScreen() {
+  return (
+    <ErrorBoundary>
+      <DatesScreenContent />
+    </ErrorBoundary>
   );
 }
