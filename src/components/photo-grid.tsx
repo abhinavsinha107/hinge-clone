@@ -3,9 +3,8 @@ import { useEdit } from "@/store/edit";
 import * as Crypto from "expo-crypto";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
-import { FC, useEffect, useState } from "react";
-import { Dimensions, View } from "react-native";
-import { DraggableGrid } from "react-native-draggable-grid";
+import { FC, useCallback, useMemo } from "react";
+import { Dimensions, FlatList, TouchableOpacity, View } from "react-native";
 
 type Item = {
   key: string;
@@ -29,22 +28,21 @@ export const PhotoGrid: FC<Props> = ({
   spacing = 10,
   slots = 6,
 }) => {
-  const containerWidth = Dimensions.get("window").width - margin * 2;
-  const itemSize = containerWidth / columns - spacing;
+  const { setEdits } = useEdit();
 
-  const [data, setData] = useState<Item[]>([]);
-  const { setEdits, setGridActive } = useEdit();
+  // Memoize dimensions to prevent unnecessary recalculations
+  const dimensions = useMemo(() => {
+    const containerWidth = Dimensions.get("window").width - margin * 2;
+    const itemSize = containerWidth / columns - spacing;
+    return { containerWidth, itemSize };
+  }, [margin, columns, spacing]);
 
-  useEffect(() => {
-    // Recompute grid items whenever profile photos or slot count changes
-    const initialData: Item[] = Array(slots)
+  // Memoize data generation to prevent memory leaks
+  const data = useMemo(() => {
+    return Array(slots)
       .fill(null)
       .map((_, index) => {
         const photo = profile?.photos?.[index] || null;
-        if (photo) {
-        } else {
-          console.log(`[PhotoGrid] Slot ${index} is empty`);
-        }
         return {
           key: index.toString(),
           photo,
@@ -52,17 +50,18 @@ export const PhotoGrid: FC<Props> = ({
           disabledReSorted: photo === null,
         };
       });
-    setData(initialData);
   }, [profile?.photos, slots]);
 
-  const rendertem = (item: Item) => {
+  const renderItem = useCallback(({ item }: { item: Item }) => {
     return (
-      <View
-        key={item.key}
+      <TouchableOpacity
         style={{
-          height: itemSize,
-          width: itemSize,
+          height: dimensions.itemSize,
+          width: dimensions.itemSize,
+          marginRight: spacing,
+          marginBottom: spacing,
         }}
+        onPress={() => onItemPress(item)}
       >
         {item.photo?.photo_url ? (
           <View className="flex-1 rounded-md overflow-hidden">
@@ -74,40 +73,20 @@ export const PhotoGrid: FC<Props> = ({
         ) : (
           <View className="flex-1 border border-red-600 border-dashed rounded-md" />
         )}
-      </View>
+      </TouchableOpacity>
     );
-  };
+  }, [dimensions.itemSize, spacing]);
 
-  const onDragRelease = (data: Item[]) => {
-    const photos = data
-      .map((item, index) => {
-        return {
-          ...item.photo,
-          photo_order: index,
-        };
-      })
-      .filter((item) => item.photo_order !== undefined);
-    setData(data);
-    setEdits({
-      ...profile,
-      photos,
-    });
-    setGridActive(false);
-  };
 
-  const onDragItemActive = () => {
-    setGridActive(true);
-  };
-
-  const onItemPress = (item: Item) => {
+  const onItemPress = useCallback((item: Item) => {
     if (!item.photo) {
       pickPhoto();
     } else {
       replacePhoto(item);
     }
-  };
+  }, []);
 
-  const pickPhoto = async () => {
+  const pickPhoto = useCallback(async () => {
     let result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
       allowsMultipleSelection: true,
@@ -117,44 +96,30 @@ export const PhotoGrid: FC<Props> = ({
     });
 
     if (!result.canceled) {
-      const updatedData = data.map((item, index) => {
-        if (!item.photo && result.assets?.length) {
-          const currentAsset = result.assets.shift();
-
-          if (currentAsset) {
-            return {
-              ...item,
-              photo: {
+      const updatedPhotos = data
+        .map((item, index) => {
+          if (!item.photo && result.assets?.length) {
+            const currentAsset = result.assets.shift();
+            if (currentAsset) {
+              return {
                 id: "temp_" + Crypto.randomUUID(),
                 photo_url: currentAsset.uri,
                 photo_order: index,
-              },
-              disabledDrag: false,
-              disabledReSorted: false,
-            };
+              } as Photo;
+            }
           }
-        }
-        return item;
-      });
-
-      const updatedPhotos = updatedData
-        .map((item, index) => {
-          return {
-            ...item?.photo,
-            photo_order: index,
-          } as Photo;
+          return item.photo;
         })
-        .filter((item) => item.photo_url);
+        .filter((photo): photo is Photo => photo !== null && photo !== undefined);
 
-      setData(updatedData as Item[]);
       setEdits({
         ...profile,
         photos: updatedPhotos,
       });
     }
-  };
+  }, [data, profile, setEdits, slots]);
 
-  const replacePhoto = async (item: Item) => {
+  const replacePhoto = useCallback(async (item: Item) => {
     let result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
       allowsEditing: true,
@@ -162,57 +127,43 @@ export const PhotoGrid: FC<Props> = ({
       quality: 1,
     });
 
-    if (!result.canceled) {
-      const updatedData = data.map((i, index) => {
-        if (item.key === i.key && result.assets?.length) {
-          const currentAsset = result.assets.shift();
-
-          if (currentAsset) {
+    if (!result.canceled && result.assets?.length) {
+      const currentAsset = result.assets[0];
+      const updatedPhotos = data
+        .map((i, index) => {
+          if (item.key === i.key) {
             return {
-              ...i,
-              photo: {
-                ...i.photo,
-                photo_url: currentAsset.uri,
-              },
-              disabledDrag: false,
-              disabledReSorted: false,
-            };
+              ...i.photo,
+              photo_url: currentAsset.uri,
+              photo_order: index,
+            } as Photo;
           }
-        }
-        return i;
-      });
-
-      const updatedPhotos = updatedData
-        .map((item, index) => {
-          return {
-            ...item?.photo,
-            photo_order: index,
-          } as Photo;
+          return i.photo;
         })
-        .filter((item) => item.photo_url);
+        .filter((photo): photo is Photo => photo !== null && photo !== undefined);
 
-      setData(updatedData as Item[]);
       setEdits({
         ...profile,
         photos: updatedPhotos,
       });
     }
-  };
+  }, [data, profile, setEdits]);
 
   return (
     <View
       style={{
-        width: containerWidth,
+        width: dimensions.containerWidth,
         alignSelf: "center",
       }}
     >
-      <DraggableGrid
-        numColumns={3}
-        renderItem={rendertem}
+      <FlatList
         data={data}
-        onDragRelease={onDragRelease}
-        onDragItemActive={onDragItemActive}
-        onItemPress={onItemPress}
+        renderItem={renderItem}
+        keyExtractor={(item) => item.key}
+        numColumns={columns}
+        scrollEnabled={false}
+        showsVerticalScrollIndicator={false}
+        columnWrapperStyle={columns > 1 ? { justifyContent: 'space-between' } : undefined}
       />
     </View>
   );

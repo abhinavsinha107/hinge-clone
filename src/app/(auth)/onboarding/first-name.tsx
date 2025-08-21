@@ -1,27 +1,26 @@
-import React, { useState, useRef, useEffect } from "react";
+import { useOnboardingStore } from "@/store/onboarding";
+import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
+import { router } from "expo-router";
+import React, { useEffect, useRef, useState } from "react";
 import {
-  View,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  StatusBar,
   Text,
   TextInput,
   TouchableOpacity,
-  KeyboardAvoidingView,
-  Platform,
-  StatusBar,
-  Keyboard,
-  Pressable,
+  View,
 } from "react-native";
-import { router } from "expo-router";
-import { LinearGradient } from "expo-linear-gradient";
 import Animated, {
   FadeInDown,
   FadeInUp,
   useAnimatedStyle,
   useSharedValue,
-  withSpring,
-  interpolate,
+  withSpring
 } from "react-native-reanimated";
-import { Ionicons } from "@expo/vector-icons";
-import { useOnboardingStore } from "@/store/onboarding";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function FirstNameScreen() {
@@ -190,22 +189,24 @@ export default function FirstNameScreen() {
                   }
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 0 }}
-                  className="px-8 py-3.5 flex-row items-center justify-center"
+                  className="px-8 py-3.5 flex-1 items-center justify-center"
                 >
-                  <Text
-                    className={`font-semibold text-base ${
-                      isValid ? "text-white" : "text-gray-400"
-                    }`}
-                    numberOfLines={1}
-                  >
-                    Continue
-                  </Text>
-                  <Ionicons
-                    name="arrow-forward"
-                    size={18}
-                    color={isValid ? "white" : "#9ca3af"}
-                    style={{ marginLeft: 6 }}
-                  />
+                  <View className="flex-row justify-center items-center py-3">
+                    <Text
+                      className={`font-semibold text-base ${
+                        isValid ? "text-white" : "text-gray-400"
+                      }`}
+                      numberOfLines={1}
+                    >
+                      Continue
+                    </Text>
+                    <Ionicons
+                      name="arrow-forward"
+                      size={18}
+                      color={isValid ? "white" : "#9ca3af"}
+                      style={{ marginLeft: 6 }}
+                    />
+                  </View>
                 </LinearGradient>
               </TouchableOpacity>
             </Animated.View>

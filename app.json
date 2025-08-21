@@ -2,7 +2,7 @@
   "expo": {
     "name": "LoverSpot",
     "slug": "loverspot",
-    "owner": "loverspot-team",
+    "owner": "millyagency",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -13,7 +13,12 @@
     },
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.millyagency.loverspot",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "buildNumber": "21"
     },
     "android": {
       "adaptiveIcon": {

@@ -1,9 +1,8 @@
 import { Answer, PrivateProfile } from "@/api/my-profile/types";
 import { useEdit } from "@/store/edit";
 import { router } from "expo-router";
-import { FC, useEffect, useState } from "react";
-import { Dimensions, Text, View } from "react-native";
-import { DraggableGrid } from "react-native-draggable-grid";
+import { FC, useCallback, useMemo } from "react";
+import { Dimensions, FlatList, Text, TouchableOpacity, View } from "react-native";
 
 type Item = {
   key: string;
@@ -29,50 +28,39 @@ export const AnswerList: FC<Props> = ({
   height = 120,
   slots = 3,
 }) => {
-  const width = Dimensions.get("window").width - margin * 2;
-  const size = width / columns - spacing;
-
-  const [data, setData] = useState<Item[]>([]);
   const { setEdits: setMyProfileChanges, setGridActive } = useEdit();
 
-  useEffect(() => {
-    if (!data.length) {
-      const initialData: Item[] = Array(slots)
-        .fill(null)
-        .map((_, index) => {
-          const answer = profile?.answers[index] || null;
-          return {
-            key: index.toString(),
-            answer: answer,
-            disabledDrag: answer === null,
-            disabledReSorted: answer === null,
-          };
-        });
-      setData(initialData);
-    } else {
-      const newData = data.map((item, index) => {
-        const answer = profile?.answers[index] || null;
+  // Memoize dimensions to prevent unnecessary recalculations
+  const dimensions = useMemo(() => {
+    const width = Dimensions.get("window").width - margin * 2;
+    const size = width / columns - spacing;
+    return { width, size };
+  }, [margin, columns, spacing]);
+
+  // Memoize data generation to prevent memory leaks
+  const data = useMemo(() => {
+    return Array(slots)
+      .fill(null)
+      .map((_, index) => {
+        const answer = profile?.answers?.[index] || null;
         return {
-          ...item,
+          key: index.toString(),
           answer: answer,
           disabledDrag: answer === null,
           disabledReSorted: answer === null,
         };
       });
-      setData(newData);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profile]);
+  }, [profile?.answers, slots]);
 
-  const renderItem = (item: Item) => {
+  const renderItem = useCallback(({ item }: { item: Item }) => {
     return (
-      <View
+      <TouchableOpacity
         style={{
-          width: size,
+          width: dimensions.width,
           height: height,
           paddingVertical: spacing / 2,
         }}
-        key={item.key}
+        onPress={() => onItemPress(item)}
       >
         {item.answer ? (
           <View className="flex-1 rounded-md overflow-hidden border border-neutral-200 p-5">
@@ -89,33 +77,12 @@ export const AnswerList: FC<Props> = ({
         ) : (
           <View className="flex-1 rounded-md border border-red-600 border-dashed" />
         )}
-      </View>
+      </TouchableOpacity>
     );
-  };
+  }, [dimensions.width, height, spacing]);
 
-  const onDragRelease = (data: Item[]) => {
-    const answers = data
-      .map((item, index) => {
-        return {
-          ...item.answer,
-          answer_order: index,
-        };
-      })
-      .filter((item) => item.answer_text != null);
 
-    setMyProfileChanges({
-      ...profile,
-      answers,
-    });
-    setData(data);
-    setGridActive(false);
-  };
-
-  const onDragItemActive = () => {
-    setGridActive(true);
-  };
-
-  const onItemPress = (item: Item) => {
+  const onItemPress = useCallback((item: Item) => {
     if (item.answer) {
       router.push({
         pathname: "/(app)/write-answer",
@@ -127,25 +94,22 @@ export const AnswerList: FC<Props> = ({
     } else {
       router.push("/(app)/prompts");
     }
-    return;
-  };
+  }, []);
 
   return (
     <View>
       <View
         style={{
-          width: width,
+          width: dimensions.width,
           alignSelf: "center",
         }}
       >
-        <DraggableGrid
-          numColumns={1}
-          renderItem={renderItem}
+        <FlatList
           data={data}
-          onDragRelease={onDragRelease}
-          onDragItemActive={onDragItemActive}
-          onItemPress={onItemPress}
-          itemHeight={120}
+          renderItem={renderItem}
+          keyExtractor={(item) => item.key}
+          scrollEnabled={false}
+          showsVerticalScrollIndicator={false}
         />
       </View>
     </View>
